@@ -1,6 +1,12 @@
 import mongoose, { PipelineStage } from "mongoose";
 import AnalyticsEvent from "../../models/AnalyticsEvent";
-import { MAX_BREAKDOWN_ITEMS, MAX_EVENT_PAGE_SIZE, MAX_EVENT_PAGE_SKIP, METRIC_DEFINITIONS } from "./constants";
+import {
+  AnalyticsResourceType,
+  MAX_BREAKDOWN_ITEMS,
+  MAX_EVENT_PAGE_SIZE,
+  MAX_EVENT_PAGE_SKIP,
+  METRIC_DEFINITIONS,
+} from "./constants";
 import { AnalyticsRange, buildBucketKeys, formatBucket, mongoBucketExpression } from "./dates";
 import { ensureAnalyticsIndexes } from "./ingest";
 import { AnalyticsResourceRecord } from "./resources";
@@ -37,7 +43,7 @@ interface StoredAnalyticsEvent {
   eventId: string;
   eventType: string;
   resourceId: unknown;
-  resourceType: "portfolio" | "visiting_card";
+  resourceType: AnalyticsResourceType;
   occurredAt: Date | string;
   path: string;
   referrerDomain?: string | null;
@@ -79,13 +85,30 @@ function countedSet(condition: Record<string, unknown>, field: string) {
   return { $addToSet: { $cond: [condition, field, null] } };
 }
 
+function audienceCondition(field: string) {
+  return {
+    $or: [
+      { $and: [{ $eq: ["$eventType", "page_view"] }, { $gt: [`$${field}`, ""] }] },
+      { $and: [{ $eq: ["$resourceType", "tracked_link"] }, { $eq: ["$eventType", "link_click"] }, { $gt: [`$${field}`, ""] }] },
+    ],
+  };
+}
+
 function pageViewCondition(extra: Record<string, unknown>) {
   return { $and: [{ $eq: ["$eventType", "page_view"] }, extra] };
 }
 
 function breakdown(field: string): PipelineStage.FacetPipelineStage[] {
   return [
-    { $match: { eventType: "page_view", [field]: { $nin: [null, ""] } } },
+    {
+      $match: {
+        [field]: { $nin: [null, ""] },
+        $or: [
+          { eventType: "page_view" },
+          { resourceType: "tracked_link", eventType: "link_click" },
+        ],
+      },
+    },
     { $group: { _id: `$${field}`, count: { $sum: 1 } } },
     { $sort: { count: -1, _id: 1 } },
     { $limit: MAX_BREAKDOWN_ITEMS },
@@ -106,8 +129,8 @@ async function runFacet(match: Record<string, unknown>, range: AnalyticsRange) {
               linkClicks: { $sum: { $cond: [{ $eq: ["$eventType", "link_click"] }, 1, 0] } },
               downloads: { $sum: { $cond: [{ $eq: ["$eventType", "download"] }, 1, 0] } },
               engagements: { $sum: { $cond: [{ $eq: ["$eventType", "engagement"] }, 1, 0] } },
-              visitors: countedSet(pageViewCondition({ $gt: ["$visitorId", ""] }), "$visitorId"),
-              sessions: countedSet(pageViewCondition({ $gt: ["$sessionId", ""] }), "$sessionId"),
+              visitors: countedSet(audienceCondition("visitorId"), "$visitorId"),
+              sessions: countedSet(audienceCondition("sessionId"), "$sessionId"),
               qualifyingSessions: countedSet(
                 {
                   $and: [
@@ -149,8 +172,8 @@ async function runFacet(match: Record<string, unknown>, range: AnalyticsRange) {
             $group: {
               _id: mongoBucketExpression(range.granularity, range.timezone),
               pageViews: { $sum: { $cond: [{ $eq: ["$eventType", "page_view"] }, 1, 0] } },
-              visitors: countedSet(pageViewCondition({ $gt: ["$visitorId", ""] }), "$visitorId"),
-              sessions: countedSet(pageViewCondition({ $gt: ["$sessionId", ""] }), "$sessionId"),
+              visitors: countedSet(audienceCondition("visitorId"), "$visitorId"),
+              sessions: countedSet(audienceCondition("sessionId"), "$sessionId"),
               linkClicks: { $sum: { $cond: [{ $eq: ["$eventType", "link_click"] }, 1, 0] } },
             },
           },
@@ -160,7 +183,7 @@ async function runFacet(match: Record<string, unknown>, range: AnalyticsRange) {
             $group: {
               _id: "$resourceId",
               pageViews: { $sum: { $cond: [{ $eq: ["$eventType", "page_view"] }, 1, 0] } },
-              visitors: countedSet(pageViewCondition({ $gt: ["$visitorId", ""] }), "$visitorId"),
+              visitors: countedSet(audienceCondition("visitorId"), "$visitorId"),
               linkClicks: { $sum: { $cond: [{ $eq: ["$eventType", "link_click"] }, 1, 0] } },
               downloads: { $sum: { $cond: [{ $eq: ["$eventType", "download"] }, 1, 0] } },
             },

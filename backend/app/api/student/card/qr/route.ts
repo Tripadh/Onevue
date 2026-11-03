@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import * as QRCode from "qrcode";
+import { qrDataUrl, qrSvg } from "../../../../../lib/qr";
+import type { QrOptions } from "../../../../../lib/qr";
 
 export async function OPTIONS() {
   return NextResponse.json({}, { status: 200 });
@@ -18,22 +19,20 @@ export async function GET(req: Request) {
     }
 
     const format = searchParams.get("format") || "svg";
-    const fg = searchParams.get("fg") || "#000000";
-    const bg = searchParams.get("bg") || "#ffffff";
-    const size = parseInt(searchParams.get("size") || "250", 10);
-
-    const options = {
-      color: {
-        dark: fg,
-        light: bg,
-      },
-      width: Math.min(Math.max(size, 80), 800),
-      margin: 1,
+    if (format !== "svg" && format !== "png") {
+      return NextResponse.json({ message: "QR format must be svg or png." }, { status: 400 });
+    }
+    const options: QrOptions = {
+      foreground: searchParams.get("fg") || undefined,
+      background: searchParams.get("bg") || undefined,
+      size: searchParams.has("size") ? Number(searchParams.get("size")) : undefined,
+      margin: searchParams.has("margin") ? Number(searchParams.get("margin")) : undefined,
+      errorCorrectionLevel: (searchParams.get("ec") || undefined) as QrOptions["errorCorrectionLevel"],
     };
 
     if (format === "svg") {
-      const qrSvg = await QRCode.toString(data, { ...options, type: "svg" });
-      return new Response(qrSvg, {
+      const svg = await qrSvg(data, options);
+      return new Response(svg, {
         status: 200,
         headers: {
           "Content-Type": "image/svg+xml",
@@ -42,10 +41,13 @@ export async function GET(req: Request) {
       });
     }
 
-    const dataUrl = await QRCode.toDataURL(data, options);
+    const dataUrl = await qrDataUrl(data, options);
     return NextResponse.json({ success: true, dataUrl }, { status: 200 });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Internal server error";
-    return NextResponse.json({ message }, { status: 500 });
+    const status = /QR payload|QR colors|QR size|QR margin|error correction|valid URL|http or https/i.test(message)
+      ? 400
+      : 500;
+    return NextResponse.json({ message }, { status });
   }
 }

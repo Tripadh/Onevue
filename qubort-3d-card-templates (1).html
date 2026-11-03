@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D animated business card templates</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#14171f;--mute:#5d6678;--line:#dfe3ea;--acc:#2f4bff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--panel:#171b23;--ink:#eef1f6;--mute:#98a2b6;--line:#2a3140;--acc:#7c92ff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif}
+.wrap{display:grid;grid-template-columns:340px 1fr;gap:20px;max-width:1280px;margin:0 auto;padding:20px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;align-self:start}
+h1{font-size:20px;margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=file]{width:100%;font:inherit;color:var(--mute)}
+input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#big{width:100%;border-radius:8px;border:1px solid var(--line);overflow:hidden}
+svg{display:block;width:100%;height:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:16px}
+.t{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;line-height:0}
+.t[aria-pressed=true]{border-color:var(--acc)}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style></head><body>
+<div class="wrap">
+<aside class="panel">
+<h1>Edit your card</h1>
+<label for="name">Name</label><input type="text" id="name" value="Your Name">
+<label for="title">Job title</label><input type="text" id="title" value="Founder &amp; CEO">
+<label for="company">Company</label><input type="text" id="company" value="Qubort">
+<label for="phone">Phone</label><input type="text" id="phone" value="+91 00000 00000">
+<label for="email">Email</label><input type="text" id="email" value="hello@qubort.com">
+<label for="web">Website</label><input type="text" id="web" value="qubort.com">
+<label for="logo">Logo (replaces the 3D shape)</label><input type="file" id="logo" accept="image/*">
+<label for="acc">Accent colour (optional)</label>
+<div style="display:flex;gap:8px;align-items:center"><input type="color" id="acc" value="#2f4bff"><button id="reset" type="button">Use template colour</button></div>
+<div class="row"><button class="p" id="dsvg" type="button">Download SVG</button><button id="dpng" type="button">Download PNG</button><button id="pause" type="button" aria-pressed="false">Pause animation</button></div>
+<p class="cap">Downloads capture the current frame. Cards are 3.5 × 2 in at 300 dpi.</p>
+</aside>
+<main>
+<div id="big" aria-live="polite"></div>
+<p class="cap" id="cap"></p>
+<div id="grid" role="list"></div>
+</main>
+</div>
+<script>
+const P=[["#0f172a","#38bdf8","#f8fafc","#94a3b8"],["#ffffff","#2563eb","#0f172a","#64748b"],["#111111","#f59e0b","#ffffff","#a3a3a3"],["#fdf6ec","#c2410c","#3b2a1a","#8a6d4f"],["#052e2b","#34d399","#ecfdf5","#6ee7b7"],["#1e1b4b","#a78bfa","#f5f3ff","#a5b4fc"],["#fff1f2","#e11d48","#4c0519","#9f1239"],["#f1f5f9","#0ea5e9","#0f172a","#475569"],["#18181b","#f43f5e","#fafafa","#a1a1aa"],["#ecfccb","#4d7c0f","#1a2e05","#3f6212"]];
+const e=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const F='font-family="Segoe UI,Helvetica,Arial,sans-serif"';
+const T=(x,y,s,z,f,w,a)=>`<text x="${x}" y="${y}" font-size="${z}" fill="${f}" font-weight="${w||400}" text-anchor="${a||"start"}" ${F}>${e(s)}</text>`;
+
+/* ---- 3D engine: rotate, cull back faces, shade by light ---- */
+const rot=(v,ay,ax)=>{let[x,y,z]=v;let c=Math.cos(ay),s=Math.sin(ay);[x,z]=[x*c+z*s,-x*s+z*c];c=Math.cos(ax);s=Math.sin(ax);[y,z]=[y*c-z*s,y*s+z*c];return[x,y,z]};
+const cube={V:[...Array(8)].map((_,i)=>[i&1?.85:-.85,i&2?.85:-.85,i&4?.85:-.85]),F:[[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]]};
+const oct={V:[[1.15,0,0],[-1.15,0,0],[0,1.15,0],[0,-1.15,0],[0,0,1.15],[0,0,-1.15]],F:[]};
+for(const a of[0,1])for(const b of[2,3])for(const c of[4,5])oct.F.push([a,b,c]);
+const pyr={V:[[-.95,-.9,-.95],[.95,-.9,-.95],[.95,-.9,.95],[-.95,-.9,.95],[0,1.1,0]],F:[[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]};
+const pri={V:[0,1,2].map(i=>[1.1*Math.cos(Math.PI/2+i*2.094),1.1*Math.sin(Math.PI/2+i*2.094),-.95]).concat([0,1,2].map(i=>[1.1*Math.cos(Math.PI/2+i*2.094),1.1*Math.sin(Math.PI/2+i*2.094),.95])),F:[[0,1,2],[3,4,5],[0,1,4,3],[1,2,5,4],[2,0,3,5]]};
+const SH=[cube,oct,pyr,pri];
+const LT=[-.4,.7,.6];
+function motif(k,t,x,y,s,a,b){
+  y+=Math.sin(t*1.6)*s*.07;
+  let o=`<ellipse cx="${x}" cy="${(y+s*1.45).toFixed(1)}" rx="${(s*(.85+.08*Math.sin(t*1.6))).toFixed(1)}" ry="${(s*.13).toFixed(1)}" fill="#000" opacity=".16"/>`;
+  if(k===4){
+    const r=s*.95,tl=-.38,R=1.55*s,rb=.5*s,sw=(s/30).toFixed(1);
+    const pt=g=>{const px=R*Math.cos(g),py=rb*Math.sin(g);return[x+px*Math.cos(tl)-py*Math.sin(tl),y+px*Math.sin(tl)+py*Math.cos(tl),Math.sin(g)]};
+    const ps=[0,2.094,4.189].map(d=>pt(t*1.2+d));
+    const dot=p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(s*.13).toFixed(1)}" fill="${b}"/>`;
+    o+=`<ellipse cx="${x}" cy="${y}" rx="${R}" ry="${rb}" transform="rotate(-21.8 ${x} ${y})" fill="none" stroke="${b}" stroke-width="${sw}" opacity=".45"/>`;
+    o+=ps.filter(p=>p[2]<0).map(dot).join("");
+    o+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${a}" stroke="${b}" stroke-width="${sw}"/><circle cx="${(x+r*.3).toFixed(1)}" cy="${(y+r*.35).toFixed(1)}" r="${(r*.75).toFixed(1)}" fill="#000" opacity=".12"/><circle cx="${(x-r*.32).toFixed(1)}" cy="${(y-r*.34).toFixed(1)}" r="${(r*.34).toFixed(1)}" fill="#fff" opacity=".28"/>`;
+    o+=`<path d="M ${x-R} ${y} A ${R} ${rb} 0 0 0 ${x+R} ${y}" transform="rotate(-21.8 ${x} ${y})" fill="none" stroke="${b}" stroke-width="${sw}"/>`;
+    return o+ps.filter(p=>p[2]>=0).map(dot).join("");
+  }
+  const S=SH[k],V=S.V.map(v=>rot(v,t*.9,.5+.15*Math.sin(t*.7)));
+  for(const f of S.F){
+    const p=f.map(i=>V[i]),u=[p[1][0]-p[0][0],p[1][1]-p[0][1],p[1][2]-p[0][2]],w=[p[2][0]-p[0][0],p[2][1]-p[0][1],p[2][2]-p[0][2]];
+    let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];
+    const c=p.reduce((q,v)=>[q[0]+v[0],q[1]+v[1],q[2]+v[2]],[0,0,0]);
+    if(n[0]*c[0]+n[1]*c[1]+n[2]*c[2]<0)n=n.map(v=>-v);
+    if(n[2]<=0)continue;
+    const l=Math.hypot(...n),sh=Math.max(0,(n[0]*LT[0]+n[1]*LT[1]+n[2]*LT[2])/l);
+    const pts=p.map(v=>`${(x+v[0]*s*.72).toFixed(1)},${(y-v[1]*s*.72).toFixed(1)}`).join(" ");
+    o+=`<polygon points="${pts}" fill="${a}" stroke="${b}" stroke-width="${(s/45).toFixed(1)}" stroke-linejoin="round"/><polygon points="${pts}" fill="#000" opacity="${(.5*(1-sh)).toFixed(2)}"/>`;
+  }
+  return o;
+}
+
+/* ---- card layouts ---- */
+let K=0,PH=0,TNOW=0;
+const M=(x,y,s,a,b,d)=>d.logo?`<image href="${d.logo}" x="${x-s}" y="${y-s}" width="${2*s}" height="${2*s}" preserveAspectRatio="xMidYMid meet"/>`:`<g class="m" data-k="${K}" data-x="${x}" data-y="${y}" data-s="${s}" data-a="${a}" data-b="${b}" data-ph="${PH}">${motif(K,TNOW+PH,x,y,s,a,b)}</g>`;
+const info=(x,y,c,d,a)=>[d.phone,d.email,d.web].map((v,i)=>v?T(x,y+i*38,v,26,c,400,a):"").join("");
+const L=[
+(p,d,a)=>`<rect width="1050" height="600" fill="${p[0]}"/><rect width="26" height="600" fill="${a}"/>${M(150,150,58,a,p[2],d)}${T(90,320,d.name,56,p[2],700)}${T(90,364,d.title,28,p[3])}${T(90,404,d.company,28,a,600)}${info(90,470,p[3],d)}`,
+(p,d,a)=>`<rect width="1050" height="600" fill="${p[0]}"/><rect width="360" height="600" fill="${a}"/>${M(180,280,90,p[0],p[2],d)}${T(420,250,d.name,54,p[2],700)}${T(420,296,d.title,28,p[3])}${T(420,336,d.company,28,a,600)}${info(420,430,p[3],d)}`,
+(p,d,a)=>`<rect width="1050" height="600" fill="${p[0]}"/>${M(525,125,58,a,p[2],d)}${T(525,300,d.name,54,p[2],700,"middle")}${T(525,344,d.title,28,p[3],400,"middle")}<rect x="475" y="372" width="100" height="4" fill="${a}"/>${T(525,425,d.company,28,a,600,"middle")}${info(525,480,p[3],d,"middle")}`,
+(p,d,a)=>`<rect width="1050" height="600" fill="${p[0]}"/><polygon points="700,0 1050,0 1050,600 520,600" fill="${a}"/>${M(880,280,100,p[0],p[2],d)}${T(70,170,d.name,54,p[2],700)}${T(70,214,d.title,28,p[3])}${T(70,254,d.company,28,a,600)}${info(70,430,p[3],d)}`,
+(p,d,a)=>`<rect width="1050" height="600" fill="${p[0]}"/><rect width="1050" height="190" fill="${a}"/>${M(125,88,52,p[0],p[2],d)}${T(980,112,d.company,36,p[0],700,"end")}${T(70,320,d.name,56,p[2],700)}${T(70,366,d.title,28,p[3])}${info(70,450,p[3],d)}`
+];
+const shapes=["Cube","Octahedron","Pyramid","Prism","Orbit sphere"],lay=["edge bar","split panel","centered","diagonal","top band"];
+const T50=[];for(let i=0;i<50;i++){const k=i%5,p=Math.floor(i/5);T50.push({k,p,l:(k+p)%5,ph:i*.7})}
+const d={name:"Your Name",title:"Founder & CEO",company:"Qubort",phone:"+91 00000 00000",email:"hello@qubort.com",web:"qubort.com",logo:""};
+let cur=0,custom=null,paused=false;
+const $=id=>document.getElementById(id);
+const svg=(t,w)=>{K=t.k;PH=t.ph;const p=P[t.p];return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 600" width="${w||1050}" height="${w?w*600/1050:600}">${L[t.l](p,d,custom||p[1])}</svg>`};
+function draw(){
+  $("big").innerHTML=svg(T50[cur]);
+  $("cap").textContent=`Template ${cur+1}: ${shapes[T50[cur].k]}, ${lay[T50[cur].l]} layout`;
+  const g=$("grid");g.innerHTML="";
+  T50.forEach((t,i)=>{const b=document.createElement("button");b.className="t";b.type="button";b.setAttribute("aria-pressed",i===cur);b.setAttribute("aria-label",`Template ${i+1}: ${shapes[t.k]}, ${lay[t.l]}`);b.innerHTML=svg(t,190);b.onclick=()=>{cur=i;draw()};g.appendChild(b)});
+}
+let fr=0;
+function tick(ts){
+  if(!paused){TNOW=ts/1000;fr++;
+    document.querySelectorAll("g.m").forEach(g=>{
+      if(g.closest("#grid")&&fr%2)return;
+      const q=g.dataset;g.innerHTML=motif(+q.k,TNOW+ +q.ph,+q.x,+q.y,+q.s,q.a,q.b);
+    });}
+  requestAnimationFrame(tick);
+}
+["name","title","company","phone","email","web"].forEach(k=>$(k).oninput=ev=>{d[k]=ev.target.value;draw()});
+$("acc").oninput=ev=>{custom=ev.target.value;draw()};
+$("reset").onclick=()=>{custom=null;draw()};
+$("logo").onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{d.logo=r.result;draw()};r.readAsDataURL(f)};
+$("pause").onclick=ev=>{paused=!paused;ev.target.setAttribute("aria-pressed",paused);ev.target.textContent=paused?"Play animation":"Pause animation"};
+const dl=(b,n)=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$("dsvg").onclick=()=>dl(new Blob([svg(T50[cur])],{type:"image/svg+xml"}),"business-card.svg");
+$("dpng").onclick=()=>{const u=URL.createObjectURL(new Blob([svg(T50[cur])],{type:"image/svg+xml"}));const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=1050;c.height=600;c.getContext("2d").drawImage(im,0,0);c.toBlob(b=>dl(b,"business-card.png"));URL.revokeObjectURL(u)};im.src=u};
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){paused=true;$("pause").textContent="Play animation";$("pause").setAttribute("aria-pressed",true)}
+draw();requestAnimationFrame(tick);
+</script></body></html>

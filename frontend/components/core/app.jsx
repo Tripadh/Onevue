@@ -256,11 +256,14 @@ function App() {
             <Route path="/app/student/identity" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/visiting-card" element={<Navigate to="/app/student/visiting-card/overview" replace />} />
             <Route path="/app/student/visiting-card/overview" element={<ProtectedDashboardRoute expectedRole="student" />} />
+            <Route path="/app/student/visiting-card/drafts" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/visiting-card/templates" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/visiting-card/studio/new" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/visiting-card/studio/:cardId" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/visiting-card/studio" element={<Navigate to="/app/student/visiting-card/overview" replace />} />
             <Route path="/app/student/analytics" element={<ProtectedDashboardRoute expectedRole="student" />} />
+            <Route path="/app/student/analytics/links" element={<ProtectedDashboardRoute expectedRole="student" />} />
+            <Route path="/app/student/analytics/links/:linkId" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/website" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/website/preview" element={<ProtectedDashboardRoute expectedRole="student" />} />
             {['professional', 'freelancer', 'creator', 'business'].flatMap((role) => {
@@ -273,11 +276,14 @@ function App() {
                 <Route key={`${base}/identity`} path={`${base}/identity`} element={dashboard} />,
                 <Route key={`${base}/visiting-card`} path={`${base}/visiting-card`} element={cardsHome} />,
                 <Route key={`${base}/visiting-card/overview`} path={`${base}/visiting-card/overview`} element={dashboard} />,
+                <Route key={`${base}/visiting-card/drafts`} path={`${base}/visiting-card/drafts`} element={dashboard} />,
                 <Route key={`${base}/visiting-card/templates`} path={`${base}/visiting-card/templates`} element={dashboard} />,
                 <Route key={`${base}/visiting-card/studio/new`} path={`${base}/visiting-card/studio/new`} element={dashboard} />,
                 <Route key={`${base}/visiting-card/studio/:cardId`} path={`${base}/visiting-card/studio/:cardId`} element={dashboard} />,
                 <Route key={`${base}/visiting-card/studio`} path={`${base}/visiting-card/studio`} element={cardsHome} />,
                 <Route key={`${base}/analytics`} path={`${base}/analytics`} element={dashboard} />,
+                <Route key={`${base}/analytics/links`} path={`${base}/analytics/links`} element={dashboard} />,
+                <Route key={`${base}/analytics/links-detail`} path={`${base}/analytics/links/:linkId`} element={dashboard} />,
                 <Route key={`${base}/website`} path={`${base}/website`} element={dashboard} />,
                 <Route key={`${base}/website/preview`} path={`${base}/website/preview`} element={dashboard} />,
               ];

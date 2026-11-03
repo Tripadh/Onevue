@@ -2,13 +2,14 @@
 (function () {
   const { db, http, isLive, uid } = window.OV.core;
 
-  /** Fire-and-forget event. Never throws. */
+  /** Product telemetry stays local; public resource analytics use the canonical event contract. */
   function track(name, props) {
     try {
-      if (isLive()) { http('POST', '/events', { name, props }).catch(() => {}); return; }
       const all = db.list('c:events'); all.push({ id: uid('ev'), name, props: props || {}, at: Date.now() });
       db.set('c:events', all.slice(-500));
-    } catch (e) {}
+    } catch (e) {
+      console.warn('Product telemetry could not be recorded.', e);
+    }
   }
 
   async function getViewStats(username) {
@@ -58,6 +59,40 @@
   function getAudience(resourceId, query) { return analyticsGet('/analytics/resources/' + encodeURIComponent(resourceId) + '/audience', query); }
   function getSources(resourceId, query) { return analyticsGet('/analytics/resources/' + encodeURIComponent(resourceId) + '/sources', query); }
   function getEvents(resourceId, query) { return analyticsGet('/analytics/resources/' + encodeURIComponent(resourceId) + '/events', query); }
+  function getTrackedLinks() { return analyticsGet('/tracked-links'); }
+  async function mutateTrackedLink(linkId, method, body) {
+    const base = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
+    const response = await fetch(base + '/tracked-links/' + encodeURIComponent(linkId), {
+      method,
+      headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }),
+      credentials: 'omit',
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.message || 'Tracked link request failed.');
+      error.status = response.status;
+      error.code = data.code;
+      throw error;
+    }
+    return data;
+  }
+  function createTrackedLink(body) { return analyticsPost('/tracked-links', body); }
+  function updateTrackedLink(linkId, body) { return mutateTrackedLink(linkId, 'PATCH', body); }
+  function deleteTrackedLink(linkId) { return mutateTrackedLink(linkId, 'DELETE'); }
+  async function analyticsPost(path, body) {
+    const base = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
+    const response = await fetch(base + path, { method: 'POST', headers: Object.assign(authHeaders(), { 'Content-Type': 'application/json' }), credentials: 'omit', body: JSON.stringify(body) });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) { const error = new Error(data.message || 'Tracked link request failed.'); error.status = response.status; error.code = data.code; throw error; }
+    return data;
+  }
+  async function getTrackedLinkQr(linkId) {
+    const base = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
+    const response = await fetch(base + '/tracked-links/' + encodeURIComponent(linkId) + '/qr', { headers: authHeaders(), credentials: 'omit' });
+    if (!response.ok) throw new Error('QR code could not be generated.');
+    return response.blob();
+  }
 
   async function exportReport(resourceId, query) {
     const base = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
@@ -85,6 +120,6 @@
 
   window.OV.services.analytics = {
     track, getViewStats, getOverview, getResources, getResource, getTimeseries, getAudience, getSources, getEvents, exportReport,
+    getTrackedLinks, createTrackedLink, updateTrackedLink, deleteTrackedLink, getTrackedLinkQr,
   };
 })();
-

@@ -106,6 +106,15 @@ describe('Visiting Card Frontend Routes & Navigation Verification', () => {
 
     const fn = global.window.generateDefaultCardDesign;
     assert.equal(typeof fn, 'function', 'generateDefaultCardDesign is not a function');
+    const qrImageUrl = global.window.OV.services.visitingCard.getQrImageUrl(
+      'https://onevue.id/card/jordan-lee',
+      { format: 'png', size: 900 }
+    );
+    const qrUrl = new URL(qrImageUrl);
+    assert.equal(qrUrl.pathname, '/api/student/card/qr');
+    assert.equal(qrUrl.searchParams.get('url'), 'https://onevue.id/card/jordan-lee');
+    assert.equal(qrUrl.searchParams.get('format'), 'png');
+    assert.equal(qrUrl.searchParams.get('size'), '900');
 
     const templateIds = [
       'academic-classic',
@@ -145,23 +154,52 @@ describe('Visiting Card Frontend Routes & Navigation Verification', () => {
     }
   });
 
-  test('8. Studio contains unsaved-changes alert and exit confirmation', () => {
+  test('8. generated compositions use open editorial layouts without losing dynamic data', () => {
+    const fn = global.window.generateDefaultCardDesign;
+    const doc = fn('academic-classic', {
+      name: 'Jordan Lee',
+      headline: 'Robotics Engineer',
+      institution: 'MIT',
+      email: 'jordan@mit.edu',
+      phone: '+1-555-0199',
+      location: 'Cambridge, MA',
+      username: 'jordanlee',
+    });
+
+    for (const side of [doc.front, doc.back]) {
+      assert.equal(side.elements.some((element) => element.id === 'el_border' || element.id === 'el_back_border'), false);
+    }
+    assert.ok(doc.front.elements.some((element) => element.content === 'Jordan Lee'));
+    assert.ok(doc.front.elements.some((element) => element.value === 'jordan@mit.edu'));
+    assert.equal(doc.dimensions.width, 1050);
+    assert.equal(doc.dimensions.height, 600);
+    assert.notEqual(doc.front.elements, doc.back.elements);
+  });
+
+  test('9. Studio contains unsaved-changes alert and exit confirmation', () => {
     const pageContent = fs.readFileSync(pageJsxPath, 'utf8');
     assert.match(pageContent, /window\.addEventListener\('beforeunload'/, 'Missing beforeunload listener');
     assert.match(pageContent, /handleExitStudio/, 'Missing handleExitStudio handler');
     assert.match(pageContent, /Leave without saving\?/, 'Missing exit confirmation message');
   });
 
-  test('9. Studio and Overview contain Unpublish confirmation modal', () => {
+  test('10. Studio and Overview contain Unpublish confirmation modal', () => {
     const pageContent = fs.readFileSync(pageJsxPath, 'utf8');
     assert.match(pageContent, /showUnpublishModal/, 'Missing showUnpublishModal state');
     assert.match(pageContent, /handleUnpublish/, 'Missing handleUnpublish call');
     assert.match(pageContent, /Unpublish Visiting Card\?/, 'Missing Unpublish modal dialog');
   });
 
-  test('10. Studio Save Draft supports navigateOnSuccess (D3)', () => {
+  test('11. Studio Save Draft supports navigateOnSuccess (D3)', () => {
     const pageContent = fs.readFileSync(pageJsxPath, 'utf8');
     assert.match(pageContent, /options\.navigateOnSuccess/, 'handleSaveDraft does not check navigateOnSuccess');
     assert.match(pageContent, /navigateOnSuccess:\s*true/, 'Studio Save Draft button does not pass navigateOnSuccess');
+  });
+
+  test('12. Studio QR eligibility requires the canonical published status', () => {
+    const pageContent = fs.readFileSync(pageJsxPath, 'utf8');
+    assert.match(pageContent, /qrEnabled=\{cardData\?\.publicationStatus === 'published'\}/);
+    assert.match(pageContent, /qrEnabled:\s*cardData\?\.publicationStatus === 'published'/);
+    assert.doesNotMatch(pageContent, /cardData\?\.status\s*===\s*['"]published['"]/);
   });
 });

@@ -35,9 +35,9 @@ require.extensions['.ts'] = function(module, filename) {
 };
 
 const mongoose = require(path.join(projectRoot, 'node_modules', 'mongoose'));
-const jwt = require(path.join(projectRoot, 'node_modules', 'jsonwebtoken'));
+const { createSession } = require(path.join(projectRoot, 'lib', 'session.ts'));
 
-let User, VisitingCard, StudentProfile;
+let User, VisitingCard, StudentProfile, AuthSession;
 let cardRoute, publishRoute, unpublishRoute, uploadRoute, qrRoute, publicCardRoute;
 
 describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
@@ -52,6 +52,7 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
     VisitingCard = require(path.join(projectRoot, 'models', 'VisitingCard.ts')).default;
     await VisitingCard.collection.dropIndex("userId_1").catch(() => {});
     StudentProfile = require(path.join(projectRoot, 'models', 'StudentProfile.ts')).default;
+    AuthSession = require(path.join(projectRoot, 'models', 'AuthSession.ts')).default;
 
     cardRoute = require(path.join(projectRoot, 'app', 'api', 'student', 'card', 'route.ts'));
     publishRoute = require(path.join(projectRoot, 'app', 'api', 'student', 'card', 'publish', 'route.ts'));
@@ -69,7 +70,7 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
       identity: 'student',
       username: `cardstudent_${tsNow}`,
     });
-    testToken1 = jwt.sign({ id: testUser1._id.toString(), email: testUser1.email }, jwtSecret);
+    testToken1 = (await createSession(testUser1)).accessToken;
 
     // Seed sample student profile for testUser1
     await StudentProfile.create({
@@ -95,18 +96,20 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
       identity: 'student',
       username: `otherstudent_${tsNow}`,
     });
-    testToken2 = jwt.sign({ id: testUser2._id.toString(), email: testUser2.email }, jwtSecret);
+    testToken2 = (await createSession(testUser2)).accessToken;
   });
 
   after(async () => {
     if (testUser1) {
       await VisitingCard.deleteMany({ userId: testUser1._id });
       await StudentProfile.deleteMany({ userId: testUser1._id });
+      await AuthSession.deleteMany({ userId: testUser1._id });
       await User.deleteOne({ _id: testUser1._id });
     }
     if (testUser2) {
       await VisitingCard.deleteMany({ userId: testUser2._id });
       await User.deleteOne({ _id: testUser2._id });
+      await AuthSession.deleteMany({ userId: testUser2._id });
     }
     await mongoose.disconnect();
   });
@@ -315,8 +318,9 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
     pngBuf[6] = 0x1a;
     pngBuf[7] = 0x0a;
 
+    const uploadCard = await VisitingCard.findOne({ userId: testUser1._id });
     const mockFormData = {
-      get: (k) => (k === 'file' ? {
+      get: (k) => (k === 'cardId' ? uploadCard._id.toString() : k === 'file' ? {
         name: 'stanford_crest.png',
         size: pngBuf.length,
         type: 'image/png',
@@ -344,6 +348,48 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
     const svgText = await res.text();
     assert.match(svgText, /<svg/i);
     assert.match(svgText, /<\/svg>/i);
+  });
+
+  test('5.3 POST /api/student/card/upload rejects missing cardId', async () => {
+    const mockFormData = {
+      get: (key) => key === 'file' ? {
+        name: 'missing-card.png',
+        size: 8,
+        type: 'image/png',
+        arrayBuffer: async () => {
+          const value = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+          return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
+        },
+      } : null,
+    };
+    const res = await uploadRoute.POST(mockRequest('POST', null, testToken1, mockFormData));
+    assert.equal(res.status, 400);
+  });
+
+  test('5.4 POST /api/student/card/upload rejects another user card', async () => {
+    await cardRoute.GET(mockRequest('GET', null, testToken2));
+    const otherCard = await VisitingCard.findOne({ userId: testUser2._id });
+    const mockFormData = {
+      get: (key) => key === 'cardId' ? otherCard._id.toString() : key === 'file' ? {
+        name: 'cross-user.png',
+        size: 8,
+        type: 'image/png',
+        arrayBuffer: async () => {
+          const value = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+          return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
+        },
+      } : null,
+    };
+    const res = await uploadRoute.POST(mockRequest('POST', null, testToken1, mockFormData));
+    assert.equal(res.status, 404);
+  });
+
+  test('5.5 GET /api/student/card/qr rejects non-http payloads', async () => {
+    const res = await qrRoute.GET({
+      method: 'GET',
+      url: 'http://localhost:3000/api/student/card/qr?url=javascript%3Aalert(1)&format=svg',
+    });
+    assert.equal(res.status, 400);
   });
 
   /* ---------------- 6. Multi-Card Management & Double-Sided Studio ---------------- */
@@ -474,6 +520,12 @@ describe('OneVue Visiting Card Studio Feature Integration Tests', () => {
 
     const verticalTemplates = Object.values(VISITING_CARD_TEMPLATES).filter(t => t.orientation === 'vertical');
     assert.ok(verticalTemplates.length >= 2, 'Should have at least 2 vertical card templates');
+    const qubort = Object.values(VISITING_CARD_TEMPLATES).filter((template) => template.source === 'qubort-3d');
+    assert.equal(qubort.length, 50, 'Should register all 50 Qubort animated 3D templates');
+    assert.equal(new Set(qubort.map((template) => template.id)).size, 50, 'Qubort template ids must be unique');
+    assert.equal(new Set(qubort.map((template) => template.motif)).size, 5, 'Qubort motifs must cover all five motifs');
+    assert.equal(new Set(qubort.map((template) => template.layout)).size, 5, 'Qubort layouts must cover all five layouts');
+    assert.equal(new Set(qubort.map((template) => template.paletteIndex)).size, 10, 'Qubort palettes must cover all ten palettes');
   });
 
   /* ---------------- 7. D1 (Max 3 Published Limit) & D4 (Card ID Hardening) ---------------- */

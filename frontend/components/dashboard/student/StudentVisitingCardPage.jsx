@@ -10,6 +10,73 @@
   const { useState, useEffect, useRef, useMemo, useCallback } = React;
   const { useLocation, useNavigate, useParams } = ReactRouterDOM;
 
+  function Qubort3DPreview({ template, compact = false }) {
+    const frameRef = useRef(0);
+    const startRef = useRef(null);
+    const previewRef = useRef(null);
+    const [angle, setAngle] = useState(0);
+    const [visible, setVisible] = useState(false);
+    const palette = [
+      ['#0F172A', '#38BDF8', '#F8FAFC'],
+      ['#FFFFFF', '#2563EB', '#0F172A'],
+      ['#111111', '#F59E0B', '#FFFFFF'],
+      ['#FDF6EC', '#C2410C', '#3B2A1A'],
+      ['#052E2B', '#34D399', '#ECFDF5'],
+      ['#1E1B4B', '#A78BFA', '#F5F3FF'],
+      ['#FFF1F2', '#E11D48', '#4C0519'],
+      ['#F1F5F9', '#0EA5E9', '#0F172A'],
+      ['#18181B', '#F43F5E', '#FAFAFA'],
+      ['#ECFCCB', '#4D7C0F', '#1A2E05'],
+    ][template.paletteIndex || 0];
+    const reducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    useEffect(() => {
+      if (!previewRef.current || typeof IntersectionObserver === 'undefined') {
+        setVisible(true);
+        return undefined;
+      }
+      const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: '120px' });
+      observer.observe(previewRef.current);
+      return () => observer.disconnect();
+    }, []);
+    useEffect(() => {
+      if (reducedMotion || !visible) return undefined;
+      let active = true;
+      function tick(time) {
+        if (!active) return;
+        if (startRef.current === null) startRef.current = time;
+        setAngle(((time - startRef.current) / 1000) * 0.8);
+        frameRef.current = requestAnimationFrame(tick);
+      }
+      frameRef.current = requestAnimationFrame(tick);
+      return () => {
+        active = false;
+        cancelAnimationFrame(frameRef.current);
+      };
+    }, [reducedMotion, visible]);
+    const size = compact ? 120 : 180;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size * 0.28;
+    const motifLabel = template.motif || '3D';
+    const motifShape = template.motif === 'Octahedron'
+      ? <g transform={`rotate(${angle * 28} ${cx} ${cy})`}><polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`} fill={palette[2]} stroke={palette[1]} strokeWidth="2" /><polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy}`} fill={palette[1]} opacity=".82" /><polygon points={`${cx},${cy + r} ${cx - r},${cy} ${cx},${cy}`} fill={palette[1]} opacity=".42" /></g>
+      : template.motif === 'Pyramid'
+        ? <g transform={`rotate(${angle * 20} ${cx} ${cy})`}><polygon points={`${cx - r},${cy + r * .55} ${cx + r},${cy + r * .55} ${cx + r * .65},${cy + r} ${cx - r * .65},${cy + r}`} fill={palette[1]} opacity=".72" stroke={palette[1]} strokeWidth="2" /><polygon points={`${cx},${cy - r} ${cx + r},${cy + r * .55} ${cx},${cy + r * .7}`} fill={palette[2]} stroke={palette[1]} strokeWidth="2" /><polygon points={`${cx},${cy - r} ${cx},${cy + r * .7} ${cx - r},${cy + r * .55}`} fill={palette[2]} opacity=".55" stroke={palette[1]} strokeWidth="2" /></g>
+        : template.motif === 'Prism'
+          ? <g transform={`rotate(${angle * 22} ${cx} ${cy})`}><polygon points={`${cx - r},${cy - r * .3} ${cx},${cy - r} ${cx + r},${cy - r * .3} ${cx + r},${cy + r * .3} ${cx},${cy + r} ${cx - r},${cy + r * .3}`} fill={palette[2]} stroke={palette[1]} strokeWidth="2" /><polygon points={`${cx},${cy - r} ${cx + r},${cy - r * .3} ${cx},${cy + r}`} fill={palette[1]} opacity=".75" /></g>
+          : <g transform={`rotate(${angle * 28} ${cx} ${cy})`}><polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`} fill={palette[2]} stroke={palette[1]} strokeWidth="2" /><polygon points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r * .2}`} fill={palette[1]} opacity=".72" /><polygon points={`${cx},${cy - r} ${cx},${cy + r * .2} ${cx - r},${cy}`} fill={palette[2]} opacity=".48" /></g>;
+    return <svg ref={previewRef} className="qubort-3d-preview" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${template.name} animated ${motifLabel} preview`} style={{ width: '100%', height: '100%', display: 'block' }}>
+      <rect width={size} height={size} fill={palette[0]} />
+      <rect x="0" y="0" width={template.layout === 'edge bar' ? 8 : size} height={template.layout === 'top band' ? 8 : size} fill={palette[1]} opacity=".9" />
+      <ellipse cx={cx} cy={cy + r * 0.9} rx={r * 0.9} ry={r * 0.16} fill="#000" opacity=".22" />
+      {template.motif === 'Orbit sphere'
+        ? <g transform={`rotate(${angle * 36} ${cx} ${cy})`}><ellipse cx={cx} cy={cy} rx={r * 1.15} ry={r * .35} fill="none" stroke={palette[1]} strokeWidth="2" /><circle cx={cx} cy={cy} r={r * .62} fill={palette[2]} stroke={palette[1]} strokeWidth="2" /><circle cx={cx + r * .8} cy={cy} r={r * .1} fill={palette[1]} /></g>
+        : motifShape}
+      {!compact && <text x="16" y={size - 14} fill={palette[2]} fontSize="8" fontFamily="Inter, sans-serif" opacity=".75">{motifLabel} · {template.layout}</text>}
+      {!compact && <text x={size - 16} y={size - 14} fill={palette[1]} fontSize="8" textAnchor="end" fontFamily="Inter, sans-serif">QUBORT 3D</text>}
+    </svg>;
+  }
+
   /* =========================================================================
      1. Shared Card Canvas Renderer Component
      ========================================================================= */
@@ -24,6 +91,7 @@
     onResizeHandleMouseDown,
     onRotateMouseDown,
     guideLines = [],
+    qrEnabled = true,
   }) {
     if (!designDocument) return null;
 
@@ -109,7 +177,7 @@
           })}
 
         {/* Elements Rendering */}
-        {elements.map((el) => {
+        {elements.filter((el) => el.id !== 'el_border' && el.id !== 'el_back_border').map((el) => {
           if (el.visible === false) return null;
           const isSelected = isInteractive && selectedElementId === el.id;
 
@@ -335,7 +403,7 @@
                 </div>
               )}
 
-              {el.type === 'qr' && (
+              {el.type === 'qr' && qrEnabled && (
                 <div
                   style={{
                     width: '100%',
@@ -354,36 +422,22 @@
                     boxSizing: 'border-box',
                   }}
                 >
-                  <svg
-                    viewBox="0 0 21 21"
+                  <img
+                    src={window.OV.services.visitingCard.getQrImageUrl(el.targetUrl, {
+                      foreground: el.fgColor || '#000000',
+                      background: el.bgColor || '#FFFFFF',
+                      size: 360,
+                      margin: 1,
+                      errorCorrectionLevel: el.errorCorrectionLevel || 'M',
+                    })}
+                    alt={`QR code for ${el.targetUrl || 'visiting card'}`}
                     style={{ width: '100%', height: '100%', display: 'block' }}
-                    shapeRendering="crispEdges"
-                  >
-                    <rect width="21" height="21" fill={el.bgColor || '#FFFFFF'} />
-                    {/* Finder 1 */}
-                    <rect x="0" y="0" width="7" height="7" fill={el.fgColor || '#000000'} />
-                    <rect x="1" y="1" width="5" height="5" fill={el.bgColor || '#FFFFFF'} />
-                    <rect x="2" y="2" width="3" height="3" fill={el.fgColor || '#000000'} />
-                    {/* Finder 2 */}
-                    <rect x="14" y="0" width="7" height="7" fill={el.fgColor || '#000000'} />
-                    <rect x="15" y="1" width="5" height="5" fill={el.bgColor || '#FFFFFF'} />
-                    <rect x="16" y="2" width="3" height="3" fill={el.fgColor || '#000000'} />
-                    {/* Finder 3 */}
-                    <rect x="0" y="14" width="7" height="7" fill={el.fgColor || '#000000'} />
-                    <rect x="1" y="15" width="5" height="5" fill={el.bgColor || '#FFFFFF'} />
-                    <rect x="2" y="16" width="3" height="3" fill={el.fgColor || '#000000'} />
-                    {/* Timing & Data */}
-                    {[8, 10, 12].map((x) => (
-                      <rect key={x} x={x} y="6" width="1" height="1" fill={el.fgColor || '#000000'} />
-                    ))}
-                    {[8, 10, 12].map((y) => (
-                      <rect key={y} x="6" y={y} width="1" height="1" fill={el.fgColor || '#000000'} />
-                    ))}
-                    <rect x="9" y="9" width="3" height="3" fill={el.fgColor || '#000000'} />
-                    <rect x="14" y="10" width="2" height="2" fill={el.fgColor || '#000000'} />
-                    <rect x="10" y="14" width="2" height="2" fill={el.fgColor || '#000000'} />
-                    <rect x="16" y="16" width="3" height="3" fill={el.fgColor || '#000000'} />
-                  </svg>
+                  />
+                </div>
+              )}
+              {el.type === 'qr' && !qrEnabled && (
+                <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', color: '#64748B', background: '#F1F5F9', fontSize: Math.max(10, 12 * scale), textAlign: 'center', padding: 8 * scale }}>
+                  Publish to activate QR
                 </div>
               )}
             </div>
@@ -394,10 +448,256 @@
   }
   window.CardCanvasView = CardCanvasView;
 
+  function VisitingCardFlipPreview({ designDocument, title, large = false }) {
+    const [flipped, setFlipped] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const previewRef = useRef(null);
+    const tiltRef = useRef({ x: 0, y: 0, glareX: 50, glareY: 50 });
+    const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, baseX: 0, baseY: 0 });
+    const frameRef = useRef(null);
+    const reducedMotion = typeof window !== 'undefined'
+      && window.matchMedia
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isVertical = designDocument?.dimensions?.orientation === 'vertical';
+    const docWidth = designDocument?.dimensions?.width || (isVertical ? 600 : 1050);
+    const docHeight = designDocument?.dimensions?.height || (isVertical ? 1050 : 600);
+    const previewScale = large
+      ? Math.min(0.58, 640 / docWidth)
+      : Math.min(0.28, 320 / docWidth);
+    const previewWidth = docWidth * previewScale;
+    const previewHeight = docHeight * previewScale;
+
+    const applyTransform = useCallback(() => {
+      frameRef.current = null;
+      const element = previewRef.current;
+      if (!element) return;
+      const { x, y, glareX, glareY } = tiltRef.current;
+      element.style.transform = reducedMotion
+        ? 'translateZ(0)'
+        : `rotateX(${y.toFixed(2)}deg) rotateY(${x.toFixed(2)}deg) translateZ(${dragging ? 10 : 0}px)`;
+      element.style.boxShadow = reducedMotion
+        ? '0 18px 34px rgba(0,0,0,.28)'
+        : `${(-x * 0.8).toFixed(1)}px ${(18 + Math.abs(y) * 0.7).toFixed(1)}px ${(34 + Math.abs(x) * 0.9).toFixed(1)}px rgba(0,0,0,.34)`;
+      element.style.setProperty('--card-glare-x', `${glareX.toFixed(1)}%`);
+      element.style.setProperty('--card-glare-y', `${glareY.toFixed(1)}%`);
+    }, [dragging, reducedMotion]);
+
+    const scheduleTransform = useCallback(() => {
+      if (frameRef.current === null) frameRef.current = requestAnimationFrame(applyTransform);
+    }, [applyTransform]);
+
+    const updatePointerTilt = useCallback((event) => {
+      if (reducedMotion || dragRef.current.active) return;
+      const element = previewRef.current;
+      if (!element) return;
+      const rect = element.getBoundingClientRect();
+      const x = ((event.clientX - rect.left) / rect.width - 0.5);
+      const y = ((event.clientY - rect.top) / rect.height - 0.5);
+      tiltRef.current = { x: x * 10, y: -y * 10, glareX: (x + 0.5) * 100, glareY: (y + 0.5) * 100 };
+      scheduleTransform();
+    }, [reducedMotion, scheduleTransform]);
+
+    const handlePointerDown = useCallback((event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const current = tiltRef.current;
+      dragRef.current = {
+        active: true,
+        moved: false,
+        startX: event.clientX,
+        startY: event.clientY,
+        baseX: current.x,
+        baseY: current.y,
+      };
+      setDragging(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }, []);
+
+    const handlePointerMove = useCallback((event) => {
+      const drag = dragRef.current;
+      if (!drag.active) {
+        updatePointerTilt(event);
+        return;
+      }
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) drag.moved = true;
+      tiltRef.current = {
+        x: Math.max(-18, Math.min(18, drag.baseX + dx * 0.22)),
+        y: Math.max(-18, Math.min(18, drag.baseY - dy * 0.22)),
+        glareX: Math.max(0, Math.min(100, 50 + dx * 0.35)),
+        glareY: Math.max(0, Math.min(100, 50 + dy * 0.35)),
+      };
+      scheduleTransform();
+      if (drag.moved) event.preventDefault();
+    }, [scheduleTransform, updatePointerTilt]);
+
+    const finishPointer = useCallback((event) => {
+      const drag = dragRef.current;
+      if (!drag.active) return;
+      dragRef.current.active = false;
+      setDragging(false);
+      event.currentTarget.releasePointerCapture?.(event.pointerId);
+      if (!drag.moved && event.type === 'pointerup') setFlipped((value) => !value);
+      if (!reducedMotion) {
+        tiltRef.current = { x: 0, y: 0, glareX: 50, glareY: 50 };
+        scheduleTransform();
+      }
+    }, [reducedMotion, scheduleTransform]);
+
+    useEffect(() => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    }, []);
+
+    if (!designDocument) {
+      return (
+        <div
+          style={{
+            height: 180,
+            display: 'grid',
+            placeItems: 'center',
+            color: 'var(--text-3)',
+            fontSize: 13,
+          }}
+        >
+          <div style={{ textAlign: 'center' }}>
+            <span style={{ fontSize: 28, display: 'block', marginBottom: 4 }}>🪪</span>
+            No saved design yet
+          </div>
+        </div>
+      );
+    }
+
+    const faceStyle = {
+      position: 'absolute',
+      inset: 0,
+      display: 'grid',
+      placeItems: 'center',
+      backfaceVisibility: 'hidden',
+      WebkitBackfaceVisibility: 'hidden',
+      overflow: 'hidden',
+      borderRadius: 14,
+    };
+
+    return (
+      <div
+        role="button"
+        tabIndex={0}
+        aria-label={`${title || 'Visiting card'} preview. ${flipped ? 'Back' : 'Front'} side shown. Activate to flip.`}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            setFlipped((value) => !value);
+          }
+        }}
+        style={{
+          minHeight: large ? 340 : 180,
+          display: 'grid',
+          placeItems: 'center',
+          padding: 18,
+          perspective: 1100,
+          background: 'radial-gradient(circle at center, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.24) 100%)',
+          borderRadius: 12,
+          cursor: 'pointer',
+          outline: 'none',
+          touchAction: 'none',
+        }}
+        title="Click to flip between front and back"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishPointer}
+        onPointerCancel={finishPointer}
+        onPointerLeave={(event) => {
+          if (!dragRef.current.active) {
+            tiltRef.current = { x: 0, y: 0, glareX: 50, glareY: 50 };
+            scheduleTransform();
+          }
+        }}
+      >
+        <div
+          ref={previewRef}
+          style={{
+            position: 'relative',
+            width: previewWidth,
+            height: previewHeight,
+            maxWidth: '100%',
+            transformStyle: 'preserve-3d',
+            transition: reducedMotion || dragging ? 'none' : 'transform 560ms cubic-bezier(.2,.7,.2,1), box-shadow 360ms ease',
+            transform: 'translateZ(0)',
+            willChange: 'transform',
+          }}
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              transformStyle: 'preserve-3d',
+              transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+              transition: reducedMotion ? 'none' : 'transform 560ms cubic-bezier(.2,.7,.2,1)',
+            }}
+          >
+            <div style={faceStyle}>
+              <CardCanvasView designDocument={designDocument} side="front" scale={previewScale} />
+            </div>
+            <div style={{ ...faceStyle, transform: 'rotateY(180deg)' }}>
+              <CardCanvasView designDocument={designDocument} side="back" scale={previewScale} />
+            </div>
+          </div>
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: -1,
+              zIndex: 5,
+              pointerEvents: 'none',
+              borderRadius: 14,
+              background: 'radial-gradient(circle at var(--card-glare-x) var(--card-glare-y), rgba(255,255,255,.2), transparent 34%)',
+              mixBlendMode: 'screen',
+              opacity: reducedMotion ? 0 : 1,
+              transition: dragging ? 'none' : 'opacity 240ms ease',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: -24,
+              zIndex: -1,
+              pointerEvents: 'none',
+              borderRadius: 28,
+              background: 'rgba(0,0,0,.42)',
+              filter: 'blur(18px)',
+              transform: 'translateY(14px) scale(.92)',
+              opacity: reducedMotion ? 0.35 : 0.62,
+            }}
+          />
+        </div>
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            right: 12,
+            bottom: 10,
+            padding: '4px 8px',
+            borderRadius: 999,
+            background: 'rgba(0,0,0,0.48)',
+            border: '1px solid rgba(255,255,255,0.16)',
+            color: 'rgba(255,255,255,0.82)',
+            fontSize: 10,
+            letterSpacing: '.08em',
+            textTransform: 'uppercase',
+          }}
+        >
+          {flipped ? 'Back · flip' : 'Front · flip'}
+        </span>
+      </div>
+    );
+  }
+  window.VisitingCardFlipPreview = VisitingCardFlipPreview;
+
   /* =========================================================================
      2. Main StudentVisitingCardPage Component
      ========================================================================= */
-  function StudentVisitingCardPage({ session, studentProfile, basePath = '/app/student' }) {
+  function StudentVisitingCardPage({ session, studentProfile, identity = 'student', basePath = '/app/student' }) {
     const toast = useToast();
     const toastRef = useRef(toast);
     toastRef.current = toast;
@@ -422,6 +722,7 @@
 
     const viewMode = useMemo(() => {
       if (pathname.includes('/visiting-card/templates')) return 'templates';
+      if (pathname.includes('/visiting-card/drafts')) return 'drafts';
       if (pathname.includes('/visiting-card/studio/new')) return 'studio-new';
       if (pathname.includes('/visiting-card/studio')) return 'studio';
       return 'my-cards';
@@ -433,6 +734,10 @@
     // Navigation Helpers
     const goToOverview = useCallback(() => {
       navigate(`${basePath}/visiting-card/overview`);
+    }, [navigate]);
+
+    const goToDrafts = useCallback(() => {
+      navigate(`${basePath}/visiting-card/drafts`);
     }, [navigate]);
 
     const goToTemplates = useCallback((targetCardId = null) => {
@@ -469,6 +774,7 @@
     const [showUnpublishModal, setShowUnpublishModal] = useState(false);
     const [cardToUnpublish, setCardToUnpublish] = useState(null);
     const [cardToDelete, setCardToDelete] = useState(null);
+    const [overviewAnalytics, setOverviewAnalytics] = useState(null);
 
     // Studio Canvas Editor State
     const [designDoc, setDesignDoc] = useState(null);
@@ -490,6 +796,9 @@
     const [templateSearch, setTemplateSearch] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [selectedOrientation, setSelectedOrientation] = useState('All');
+    const [selectedMotif, setSelectedMotif] = useState('All');
+    const [selectedLayout, setSelectedLayout] = useState('All');
+    const [selectedPalette, setSelectedPalette] = useState('All');
     const [favoriteTemplateIds, setFavoriteTemplateIds] = useState(() => {
       try {
         const stored = localStorage.getItem('onevue_fav_templates');
@@ -515,6 +824,7 @@
       setCardNotFoundError(false);
       try {
         const data = await window.OV.services.visitingCard.getCard(specificCardId);
+        if (window.setVisitingCardTemplateCatalog) window.setVisitingCardTemplateCatalog(data.templates);
         setUserCards(data.cards || []);
         setTemplates(data.templates || []);
 
@@ -543,6 +853,28 @@
         setLoading(false);
       }
     }, []);
+
+    useEffect(() => {
+      if (viewMode !== 'my-cards' || !cardData?._id || cardData.publicationStatus !== 'published') {
+        setOverviewAnalytics(null);
+        return undefined;
+      }
+
+      let active = true;
+      window.OV.services.analytics.getOverview({
+        type: 'visiting_card',
+        resourceId: String(cardData._id),
+        compare: 'false',
+      }).then((data) => {
+        if (active) setOverviewAnalytics(data?.totals || null);
+      }).catch(() => {
+        if (active) setOverviewAnalytics(null);
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [viewMode, cardData?._id, cardData?.publicationStatus]);
 
     // Handle /studio/new route: prevent duplicate draft creation using ref
     const creatingDraftRef = useRef(false);
@@ -783,7 +1115,7 @@
       }
 
       try {
-        const asset = await window.OV.services.visitingCard.uploadAsset(file);
+        const asset = await window.OV.services.visitingCard.uploadAsset({ cardId: cardData?._id, file });
         toast.push({ title: 'Asset Uploaded', body: 'Logo/image ready to insert.', tone: 'success' });
         await loadCardData(cardData?._id);
         handleAddElement('logo', { assetUrl: asset.publicUrl, assetKey: asset.key });
@@ -1214,6 +1546,9 @@
         if (!tmpl || typeof tmpl !== 'object') return false;
         // Category filter
         if (selectedCategory !== 'All' && tmpl.category !== selectedCategory) return false;
+        if (selectedMotif !== 'All' && tmpl.motif !== selectedMotif) return false;
+        if (selectedLayout !== 'All' && tmpl.layout !== selectedLayout) return false;
+        if (selectedPalette !== 'All' && String(tmpl.paletteIndex) !== selectedPalette) return false;
         // Orientation filter (match both 'horizontal'/'vertical' and 'Horizontal'/'Vertical')
         if (selectedOrientation !== 'All') {
           const tmplOri = (tmpl.orientation || '').toString().toLowerCase();
@@ -1232,12 +1567,13 @@
         }
         return true;
       });
-    }, [templates, selectedCategory, selectedOrientation, templateSearch]);
+    }, [templates, selectedCategory, selectedOrientation, selectedMotif, selectedLayout, selectedPalette, templateSearch]);
 
     const pageSwitch = (
       <div role="tablist" aria-label="Visiting card pages" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {[
           { key: 'cards', label: 'My Cards', active: viewMode === 'my-cards', onClick: goToOverview },
+          { key: 'drafts', label: 'Drafts', active: viewMode === 'drafts', onClick: goToDrafts },
           { key: 'templates', label: 'Templates', active: viewMode === 'templates', onClick: () => goToTemplates() },
           {
             key: 'studio',
@@ -1311,198 +1647,198 @@
       );
     }
 
+    if (viewMode === 'drafts') {
+      const draftCards = userCards.filter((card) => card.publicationStatus !== 'published');
+      return (
+        <div className="card-overview-shell card-drafts-page">
+          {pageSwitch}
+          <header className="card-overview-header">
+            <div>
+              <span className="card-overview-kicker">Visiting Card / In progress</span>
+              <h1>Drafts</h1>
+              <p>Keep shaping your cards until they are ready to publish and share.</p>
+            </div>
+            <div className="card-overview-header-actions">
+              <Button variant="glass" onClick={goToOverview}>Back to overview</Button>
+              <Button variant="accent" onClick={() => goToTemplates()}>Create new card <span aria-hidden="true">↗</span></Button>
+            </div>
+          </header>
+
+          <section className="card-library card-drafts-library">
+            <div className="card-library-group">
+              <div className="card-section-heading">
+                <div><span className="card-section-label">In progress</span><h3>Your drafts</h3></div>
+                <span className="card-muted-note">{draftCards.length} {draftCards.length === 1 ? 'draft' : 'drafts'}</span>
+              </div>
+              <div className="card-library-list">
+                {draftCards.length ? draftCards.map((card) => (
+                  <div key={card._id} className="card-library-item">
+                    <div>
+                      <strong>{card.designName || 'Visiting card'}</strong>
+                      <span>{card.selectedTemplateId?.replace(/-/g, ' ') || 'OneVue template'} {card.isDefault && '· Primary'}</span>
+                    </div>
+                    <div className="card-library-actions">
+                      <span className="card-status-pill is-draft">Draft</span>
+                      <Button size="sm" variant="ghost" onClick={() => goToStudio(card._id)}>Edit</Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleDuplicateCard(card._id)}>Duplicate</Button>
+                      {userCards.length > 1 && <Button size="sm" variant="ghost" onClick={() => setCardToDelete(card)} aria-label={`Delete ${card.designName || 'card'}`}>Delete</Button>}
+                    </div>
+                  </div>
+                )) : <p className="card-library-empty">No drafts. Create a new card to start designing.</p>}
+              </div>
+            </div>
+          </section>
+
+          {cardToDelete && (
+            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.7)', zIndex: 9999, display: 'grid', placeItems: 'center', padding: 20 }}>
+              <GlassCard style={{ maxWidth: 420, padding: 28, display: 'grid', gap: 18 }}>
+                <h3 className="h-card" style={{ fontSize: 18, margin: 0 }}>Delete Visiting Card?</h3>
+                <p className="muted" style={{ fontSize: 13.5, margin: 0, lineHeight: 1.5 }}>
+                  Are you sure you want to delete <strong>{cardToDelete.designName}</strong>? This action cannot be undone.
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                  <Button variant="ghost" onClick={() => setCardToDelete(null)}>Cancel</Button>
+                  <Button variant="danger" onClick={() => handleDeleteCard(cardToDelete._id)}>Delete</Button>
+                </div>
+              </GlassCard>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     /* =========================================================================
        VIEW 1: MY CARDS (MULTI-CARD MANAGEMENT OVERVIEW)
        ========================================================================= */
     if (viewMode === 'my-cards') {
       const activeCard = cardData || userCards[0];
       const isPublished = activeCard?.publicationStatus === 'published';
+      const previewDoc = designDoc || activeCard?.designDocument;
+      const activeUsername = activeCard?.username || username;
+      const canonicalPublicUrl = isPublished ? `https://onevue.id/card/${activeUsername}` : null;
+      const apiBase = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
+      const qrSvgUrl = canonicalPublicUrl
+        ? `${apiBase}/student/card/qr?url=${encodeURIComponent(canonicalPublicUrl)}&format=svg&fg=%2314171f&bg=%23ffffff&size=360`
+        : null;
+
+      const copyPublicLink = async () => {
+        if (!canonicalPublicUrl) return;
+        await copyText(canonicalPublicUrl);
+        toast.push({ title: 'Link copied', body: canonicalPublicUrl, tone: 'success' });
+      };
+
+      const sharePublicLink = async () => {
+        if (!canonicalPublicUrl) return;
+        if (navigator.share) {
+          await navigator.share({ title: activeCard.designName || 'OneVue visiting card', url: canonicalPublicUrl }).catch(() => {});
+          return;
+        }
+        await copyPublicLink();
+      };
+
+      const downloadQr = async (format) => {
+        if (!canonicalPublicUrl) return;
+        const anchor = document.createElement('a');
+        if (format === 'svg') {
+          anchor.href = qrSvgUrl;
+        } else {
+          const response = await fetch(`${apiBase}/student/card/qr?url=${encodeURIComponent(canonicalPublicUrl)}&format=png&size=900`);
+          const data = await response.json();
+          anchor.href = data.dataUrl;
+        }
+        anchor.download = `${activeUsername}-onevue-qr.${format}`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      };
 
       return (
-        <div style={{ display: 'grid', gap: 32, maxWidth: 1180, margin: '0 auto' }}>
+        <div className="card-overview-shell">
           {pageSwitch}
-          {/* Top Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
+          <header className="card-overview-header">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
-                <h1 className="h-display" style={{ fontSize: 28, margin: 0 }}>My Visiting Cards</h1>
-                <span className="badge" style={{ fontSize: 12, padding: '3px 10px' }}>
-                  {userCards.length} {userCards.length === 1 ? 'Card' : 'Cards'} Managed
-                </span>
+              <span className="card-overview-kicker">Digital identity / Visiting cards</span>
+              <h1>My visiting card</h1>
+              <p>One polished identity, ready to share wherever your work takes you.</p>
+            </div>
+            <div className="card-overview-header-actions">
+              <Button variant="glass" onClick={() => document.getElementById('card-library')?.scrollIntoView({ behavior: 'smooth' })}>Manage cards</Button>
+              <Button variant="accent" onClick={() => goToTemplates()}>Create new card <span aria-hidden="true">↗</span></Button>
+            </div>
+          </header>
+
+          <section className="card-hero">
+            <div className="card-hero-copy">
+              <div className="card-hero-status"><span className={isPublished ? 'is-live' : 'is-draft'} /> {isPublished ? 'Live and discoverable' : 'Private draft'}</div>
+              <h2>{activeCard?.designName || 'Your visiting card'}</h2>
+              <p className="card-hero-meta">{activeCard?.selectedTemplateId ? activeCard.selectedTemplateId.replace(/-/g, ' ') : 'OneVue template'} <span>·</span> {isPublished ? 'Published profile' : 'Not published yet'}</p>
+              <p className="card-hero-description">Your card is the fastest way to turn a first impression into a lasting connection. Keep it current, then share it everywhere.</p>
+              <div className="card-hero-actions">
+                <Button variant="accent" size="lg" onClick={() => goToStudio(activeCard?._id)}>Edit card <span aria-hidden="true">↗</span></Button>
+                {!isPublished && <Button variant="glass" size="lg" onClick={() => handlePublish(activeCard?._id)} loading={publishing}>Publish my card</Button>}
               </div>
-              <p className="muted" style={{ margin: 0, fontSize: 14.5 }}>
-                Professional digital business card creator with double-sided layouts, QR code sharing, and print-ready exports.
-              </p>
+              <div className="card-hero-note"><span>↻</span> Click or drag the card to explore both sides</div>
             </div>
-
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <Button
-                variant="primary"
-                onClick={() => goToTemplates()}
-                icon={Icon?.sparkle ? <Icon.sparkle /> : <span style={{ marginLeft: 6 }}>+</span>}
-              >
-                + Create New Card
-              </Button>
-              <Button
-                variant="glass"
-                onClick={() => goToStudio(activeCard?._id)}
-              >
-                Open Studio Editor
-              </Button>
+            <div className="card-hero-preview">
+              <VisitingCardFlipPreview designDocument={previewDoc} title={activeCard?.designName} large />
             </div>
-          </div>
+          </section>
 
-          {/* Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: 24 }}>
-            {userCards.map((c) => {
-              const isDefaultCard = c.isDefault;
-              const isCardPublished = c.publicationStatus === 'published';
-              const isCardSelected = String(cardData?._id || '') === String(c._id || '');
-              const previewDoc = c.designDocument || (isCardSelected ? designDoc : null);
+          <section className="card-publishing-row" aria-label="Publishing controls">
+            <div>
+              <span className="card-section-label">Publishing</span>
+              <strong>{isPublished ? 'Your public card is live' : 'Your card is only visible to you'}</strong>
+              <p>{isPublished ? 'Anyone with the link can view your saved card.' : 'Publish when your details and design are ready to share.'}</p>
+            </div>
+            <div className="card-publishing-actions">
+              <span className={`card-status-pill ${isPublished ? 'is-live' : 'is-draft'}`}>{isPublished ? 'Published' : 'Draft'}</span>
+              {isPublished ? <Button variant="ghost" onClick={() => { setCardToUnpublish(activeCard); setShowUnpublishModal(true); }} disabled={unpublishing}>Unpublish</Button> : <Button variant="accent" onClick={() => handlePublish(activeCard?._id)} loading={publishing}>Publish my card</Button>}
+            </div>
+          </section>
 
-              return (
-                <GlassCard
-                  key={c._id}
-                  style={{
-                    padding: 22,
-                    display: 'grid',
-                    gap: 16,
-                    border: isCardSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
-                    position: 'relative',
-                    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                  }}
-                >
-                  {/* Card Header & Badges */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
-                    <div>
-                      <h3 className="h-card" style={{ fontSize: 17, margin: '0 0 4px 0' }}>
-                        {c.designName || 'Visiting Card'}
-                      </h3>
-                      <span className="faint" style={{ fontSize: 11.5 }}>
-                        Template: {c.selectedTemplateId ? c.selectedTemplateId.replace('-', ' ').toUpperCase() : 'ACADEMIC'}
-                      </span>
-                    </div>
+          {isPublished && (
+            <section className="card-share-grid">
+              <div className="card-qr-panel">
+                <div className="card-section-heading"><div><span className="card-section-label">Active QR code</span><h3>Take your card offline</h3></div><span className="card-live-mark">LIVE</span></div>
+                <div className="card-qr-content">
+                  <div className="card-qr-frame"><img src={qrSvgUrl} alt={`QR code for ${canonicalPublicUrl}`} /></div>
+                  <div className="card-qr-details"><p>Scan to open the published card. This code always points to the active public URL.</p><div className="card-action-row"><Button size="sm" variant="glass" onClick={() => downloadQr('png')}>Download PNG</Button><Button size="sm" variant="ghost" onClick={() => downloadQr('svg')}>SVG</Button></div></div>
+                </div>
+              </div>
+              <div className="card-link-panel">
+                <span className="card-section-label">Public visiting card link</span>
+                <h3>One link. Every introduction.</h3>
+                <div className="card-public-url">{canonicalPublicUrl}</div>
+                <div className="card-action-row"><Button size="sm" variant="accent" onClick={copyPublicLink}>Copy link</Button><Button size="sm" variant="glass" onClick={() => window.open(`${window.location.origin}/#/card/${encodeURIComponent(activeUsername)}`, '_blank', 'noopener,noreferrer')}>Open public card ↗</Button></div>
+                <div className="card-share-links"><button onClick={sharePublicLink}>Share link</button><button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(canonicalPublicUrl)}`, '_blank', 'noopener,noreferrer')}>WhatsApp</button><a href={`mailto:?subject=${encodeURIComponent('My OneVue visiting card')}&body=${encodeURIComponent(canonicalPublicUrl)}`}>Email</a></div>
+              </div>
+            </section>
+          )}
 
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                      {isDefaultCard && (
-                        <span className="badge" style={{ backgroundColor: 'rgba(217, 119, 6, 0.15)', color: '#D97706', border: '1px solid rgba(217, 119, 6, 0.3)' }}>
-                          ★ Primary
-                        </span>
-                      )}
-                      <span
-                        className="badge"
-                        style={{
-                          backgroundColor: isCardPublished ? 'rgba(16, 185, 129, 0.15)' : 'rgba(234, 179, 8, 0.15)',
-                          color: isCardPublished ? '#10B981' : '#EAB308',
-                          border: `1px solid ${isCardPublished ? 'rgba(16, 185, 129, 0.3)' : 'rgba(234, 179, 8, 0.3)'}`,
-                        }}
-                      >
-                        {isCardPublished ? 'Published' : 'Draft'}
-                      </span>
-                    </div>
-                  </div>
+          {isPublished && <section className="card-engagement-section"><div className="card-section-heading"><div><span className="card-section-label">Engagement overview</span><h3>How your card is traveling</h3></div><span className="card-muted-note">All time · real events</span></div><div className="card-metrics"><div><strong>{overviewAnalytics?.pageViews ?? 0}</strong><span>Profile visits</span></div><div><strong>{overviewAnalytics?.linkClicks ?? 0}</strong><span>Link clicks</span></div><div><strong>{overviewAnalytics?.downloads ?? 0}</strong><span>Downloads</span></div></div></section>}
 
-                  {/* Scaled Interactive Card Thumbnail */}
-                  <div
-                    style={{
-                      height: 180,
-                      display: 'grid',
-                      placeItems: 'center',
-                      background: 'radial-gradient(circle at center, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0.2) 100%)',
-                      borderRadius: 12,
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => {
-                      goToStudio(c._id);
-                    }}
-                    title="Click to edit in Studio"
-                  >
-                    {previewDoc ? (
-                      <CardCanvasView designDocument={previewDoc} side="front" scale={0.28} />
-                    ) : (
-                      <div style={{ textAlign: 'center', color: 'var(--text-3)', fontSize: 13 }}>
-                        <span style={{ fontSize: 28, display: 'block', marginBottom: 4 }}>🪪</span>
-                        Click to Load Design
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Action Buttons Toolbar */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--line)', paddingTop: 14, gap: 8, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => {
-                          goToStudio(c._id);
-                        }}
-                      >
-                        Edit in Studio
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="glass"
-                        onClick={() => handleDuplicateCard(c._id)}
-                        title="Duplicate this card"
-                      >
-                        Duplicate
-                      </Button>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      {isCardPublished ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            icon={<Icon.copy />}
-                            onClick={async () => {
-                              await copyText(`https://${publicUrl}`);
-                              toast.push({ title: 'Link Copied', body: `https://${publicUrl}`, tone: 'success' });
-                            }}
-                            title="Copy public card link"
-                          />
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            style={{ color: '#EAB308' }}
-                            onClick={() => {
-                              setCardToUnpublish(c);
-                              setShowUnpublishModal(true);
-                            }}
-                            title="Unpublish this card"
-                          >
-                            Unpublish
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="glass"
-                          onClick={() => handlePublish(c._id)}
-                        >
-                          Publish
-                        </Button>
-                      )}
-
-                      {userCards.length > 1 && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          style={{ color: '#EF4444' }}
-                          onClick={() => setCardToDelete(c)}
-                          title="Delete card"
-                        >
-                          ✕
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </GlassCard>
-              );
-            })}
-          </div>
+          {(() => {
+            const publishedCards = userCards.filter((c) => c.publicationStatus === 'published');
+            const renderCardRow = (c) => {
+              const selected = String(c._id) === String(activeCard?._id);
+              const published = c.publicationStatus === 'published';
+              return <div key={c._id} className={`card-library-item ${selected ? 'is-selected' : ''}`}>
+                <div><strong>{c.designName || 'Visiting card'}</strong><span>{c.selectedTemplateId?.replace(/-/g, ' ') || 'OneVue template'} {c.isDefault && '· Primary'}</span></div>
+                <div className="card-library-actions">
+                  <span className={`card-status-pill ${published ? 'is-live' : 'is-draft'}`}>{published ? 'Published' : 'Draft'}</span>
+                  <Button size="sm" variant="ghost" onClick={() => goToStudio(c._id)}>Edit</Button>
+                  <Button size="sm" variant="ghost" onClick={() => handleDuplicateCard(c._id)}>Duplicate</Button>
+                  {userCards.length > 1 && <Button size="sm" variant="ghost" onClick={() => setCardToDelete(c)} aria-label={`Delete ${c.designName || 'card'}`}>Delete</Button>}
+                </div>
+              </div>;
+            };
+            return <div id="card-library" className="card-library">
+              <section className="card-library-group">
+                <div className="card-section-heading"><div><span className="card-section-label">Your collection</span><h3>Published cards</h3></div><span className="card-muted-note">{publishedCards.length} {publishedCards.length === 1 ? 'card' : 'cards'}</span></div>
+                <div className="card-library-list">{publishedCards.length ? publishedCards.map(renderCardRow) : <p className="card-library-empty">No published cards yet. Publish a draft when it is ready to share.</p>}</div>
+              </section>
+            </div>;
+          })()}
 
           {/* Delete Card Confirmation Modal */}
           {cardToDelete && (
@@ -1591,6 +1927,7 @@
         'Developer',
         'Creator',
         'Business',
+        'Animated 3D',
       ];
 
       return (
@@ -1658,6 +1995,21 @@
                 </button>
               ))}
             </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="faint" style={{ fontSize: 12 }}>Animated 3D filters:</span>
+              <select className="input" value={selectedMotif} onChange={(e) => setSelectedMotif(e.target.value)} style={{ height: 32, fontSize: 12, width: 150 }}>
+                <option value="All">All motifs</option>
+                {['Cube', 'Octahedron', 'Pyramid', 'Prism', 'Orbit sphere'].map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+              <select className="input" value={selectedLayout} onChange={(e) => setSelectedLayout(e.target.value)} style={{ height: 32, fontSize: 12, width: 150 }}>
+                <option value="All">All layouts</option>
+                {['edge bar', 'split panel', 'centered', 'diagonal', 'top band'].map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+              <select className="input" value={selectedPalette} onChange={(e) => setSelectedPalette(e.target.value)} style={{ height: 32, fontSize: 12, width: 150 }}>
+                <option value="All">All palettes</option>
+                {Array.from({ length: 10 }, (_, index) => <option key={index} value={String(index)}>Palette {index + 1}</option>)}
+              </select>
+            </div>
           </GlassCard>
 
           {/* Template Grid */}
@@ -1718,11 +2070,11 @@
                       boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.06)',
                     }}
                   >
-                    <span style={{ fontSize: 20, fontWeight: 700 }}>{user.name || 'Alex Mercer'}</span>
-                    <span style={{ fontSize: 12.5, opacity: 0.8, marginTop: 4 }}>
-                      {studentProfile?.headline || 'Senior Scholar & Researcher'}
-                    </span>
-                    <div style={{ marginTop: 12, width: 44, height: 2, background: tmpl.accentColor || '#C5A880' }} />
+                    {tmpl.motif ? <Qubort3DPreview template={tmpl} /> : <><span style={{ fontSize: 20, fontWeight: 700 }}>{user.name || 'Alex Mercer'}</span>
+                      <span style={{ fontSize: 12.5, opacity: 0.8, marginTop: 4 }}>
+                        {studentProfile?.headline || 'Senior Scholar & Researcher'}
+                      </span>
+                      <div style={{ marginTop: 12, width: 44, height: 2, background: tmpl.accentColor || '#C5A880' }} /></>}
                   </div>
 
                   <div>
@@ -1755,15 +2107,16 @@
                         }
                         const seedInfo = {
                           name: user.name,
-                          headline: studentProfile?.headline,
-                          institution: studentProfile?.education?.[0]?.institution,
-                          degree: studentProfile?.education?.[0]?.degree,
+                          headline: studentProfile?.headline || studentProfile?.title || studentProfile?.designation || studentProfile?.role,
+                          institution: studentProfile?.education?.[0]?.institution || studentProfile?.organization || studentProfile?.company || studentProfile?.businessName,
+                          degree: studentProfile?.education?.[0]?.degree || studentProfile?.specialty || studentProfile?.niche,
                           email: user.email,
                           phone: studentProfile?.contacts?.phone,
                           location: user.location,
                           username,
                           photoUrl: user.profilePhotoUrl,
                           github: studentProfile?.contacts?.github,
+                          identity,
                         };
                         const nextDoc = window.generateDefaultCardDesign
                           ? window.generateDefaultCardDesign(tmpl.id, seedInfo)
@@ -1796,7 +2149,21 @@
     const isVerticalDesign = designDoc?.dimensions?.orientation === 'vertical';
 
     return (
-      <div className="visiting-card-studio-root" style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 110px)', minHeight: 700, gap: 12 }}>
+      <div
+        className="visiting-card-studio-root"
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: 'calc(100vh - 110px)',
+          minHeight: 700,
+          gap: 12,
+          padding: 12,
+          background: 'linear-gradient(180deg, rgba(18, 27, 44, 0.84), rgba(8, 12, 19, 0.9))',
+          border: '1px solid var(--line)',
+          borderRadius: 18,
+          boxShadow: '0 26px 60px -30px rgba(15, 23, 42, 0.9)',
+        }}
+      >
         {pageSwitch}
         {/* Hidden File Picker for Uploads */}
         <input
@@ -1827,6 +2194,27 @@
               ← My Cards
             </Button>
             <div style={{ height: 20, width: 1, background: 'var(--line)' }} />
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: 68,
+                height: 24,
+                padding: '0 8px',
+                borderRadius: 999,
+                border: '1px solid rgba(34, 197, 94, 0.35)',
+                background: 'rgba(16, 185, 129, 0.08)',
+                color: '#BBF7D0',
+                fontSize: 10.5,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+              aria-label="Studio mode"
+            >
+              Studio
+            </div>
             <input
               type="text"
               value={cardData?.designName || 'My Visiting Card'}
@@ -1937,10 +2325,11 @@
               onChange={(e) => {
                 const val = e.target.value;
                 if (!val) return;
-                if (val === 'png_front') window.OV.services.visitingCard.exportPng(designDoc, `${username}_front.png`, 'front');
-                if (val === 'png_back') window.OV.services.visitingCard.exportPng(designDoc, `${username}_back.png`, 'back');
-                if (val === 'png_both') window.OV.services.visitingCard.exportPng(designDoc, `${username}_card.png`, 'both');
-                if (val === 'pdf_2page') window.OV.services.visitingCard.exportPdf(designDoc, `${username}_print_card.pdf`);
+                const qrOptions = { qrEnabled: cardData?.publicationStatus === 'published' };
+                if (val === 'png_front') window.OV.services.visitingCard.exportPng(designDoc, `${username}_front.png`, 'front', qrOptions);
+                if (val === 'png_back') window.OV.services.visitingCard.exportPng(designDoc, `${username}_back.png`, 'back', qrOptions);
+                if (val === 'png_both') window.OV.services.visitingCard.exportPng(designDoc, `${username}_card.png`, 'both', qrOptions);
+                if (val === 'pdf_2page') window.OV.services.visitingCard.exportPdf(designDoc, `${username}_print_card.pdf`, qrOptions);
                 e.target.value = '';
               }}
             >
@@ -2290,6 +2679,7 @@
               onResizeHandleMouseDown={handleResizeHandleMouseDown}
               onRotateMouseDown={handleRotateMouseDown}
               guideLines={guideLines}
+              qrEnabled={cardData?.publicationStatus === 'published'}
             />
           </main>
 

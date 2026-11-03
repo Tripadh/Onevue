@@ -15,7 +15,7 @@ export async function GET(req: Request) {
 
     const params = new URL(req.url).searchParams;
     const resourceType = params.get("type") || "all";
-    if (!["all", "portfolio", "visiting_card"].includes(resourceType)) {
+    if (!["all", "portfolio", "visiting_card", "tracked_link"].includes(resourceType)) {
       return analyticsJson({ success: false, message: "Invalid resource type.", code: "invalid_query" }, 400);
     }
     const resourceId = params.get("resourceId");

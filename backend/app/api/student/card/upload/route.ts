@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyAuth } from "../../../../../lib/auth";
 import connectToDatabase from "../../../../../lib/db";
 import VisitingCard from "../../../../../models/VisitingCard";
+import mongoose from "mongoose";
 import {
   getProfilePhotoStorage,
   validateProfilePhotoImage,
@@ -32,6 +33,17 @@ export async function POST(req: Request) {
         { message: "Invalid form data. Please upload your asset as multipart/form-data." },
         { status: 400 }
       );
+    }
+
+    const cardId = formData.get("cardId");
+    if (typeof cardId !== "string" || !mongoose.isValidObjectId(cardId)) {
+      return NextResponse.json({ message: "A valid cardId is required." }, { status: 400 });
+    }
+
+    await connectToDatabase();
+    const card = await VisitingCard.findOne({ _id: cardId, userId: user._id });
+    if (!card) {
+      return NextResponse.json({ message: "Visiting card not found." }, { status: 404 });
     }
 
     const file = formData.get("file") as any;
@@ -79,8 +91,6 @@ export async function POST(req: Request) {
     );
 
     await connectToDatabase();
-    const card = await VisitingCard.findOne({ userId: user._id });
-
     const assetRef = {
       key: uploadResult.key,
       publicUrl: uploadResult.publicUrl,
@@ -90,10 +100,8 @@ export async function POST(req: Request) {
       uploadedAt: new Date(),
     };
 
-    if (card) {
-      card.assetReferences.push(assetRef as any);
-      await card.save();
-    }
+    card.assetReferences.push(assetRef as any);
+    await card.save();
 
     return NextResponse.json(
       {

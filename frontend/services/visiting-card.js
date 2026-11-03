@@ -7,10 +7,36 @@
 (function () {
   const { db, ServiceError } = window.OV.core;
   const API_BASE = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
+  const qrDataUrlCache = new Map();
 
   function getSessionToken() {
     const session = db.get('session', null);
     return session?.token || null;
+  }
+
+  function getQrImageUrl(payload, options = {}) {
+    const query = new URLSearchParams({
+      url: payload,
+      format: options.format || 'svg',
+      fg: options.foreground || '#000000',
+      bg: options.background || '#ffffff',
+      size: String(options.size || 360),
+      margin: String(options.margin === undefined ? 1 : options.margin),
+      ec: options.errorCorrectionLevel || 'M',
+    });
+    return `${API_BASE}/student/card/qr?${query.toString()}`;
+  }
+
+  async function getQrDataUrl(payload, options = {}) {
+    const cacheKey = JSON.stringify([payload, options]);
+    if (qrDataUrlCache.has(cacheKey)) return qrDataUrlCache.get(cacheKey);
+    const response = await fetch(getQrImageUrl(payload, { ...options, format: 'png' }));
+    const data = await response.json();
+    if (!response.ok || !data.dataUrl) {
+      throw new ServiceError('qr_error', data.message || 'Could not generate QR code');
+    }
+    qrDataUrlCache.set(cacheKey, data.dataUrl);
+    return data.dataUrl;
   }
 
   /** Fetch current user's active card configuration, all cards, and approved templates */
@@ -178,11 +204,13 @@
   }
 
   /** Upload a custom asset (logo, image) for the card */
-  async function uploadAsset(file) {
+  async function uploadAsset({ cardId, file }) {
     const token = getSessionToken();
     if (!token) throw new ServiceError('unauthorized', 'Authentication required');
+    if (!cardId || !file) throw new ServiceError('invalid_request', 'A card and file are required');
 
     const formData = new FormData();
+    formData.append('cardId', String(cardId));
     formData.append('file', file);
 
     try {
@@ -201,6 +229,7 @@
         const origin = API_BASE.replace(/\/api\/?$/, '');
         resolvedUrl = `${origin}${resolvedUrl.startsWith('/') ? '' : '/'}${resolvedUrl}`;
       }
+
       return {
         ...data.asset,
         publicUrl: resolvedUrl,
@@ -279,7 +308,7 @@
   }
 
   /** Render card design document onto an offscreen canvas at 2x resolution */
-  async function renderCardToCanvas(designDoc, side = 'front') {
+  async function renderCardToCanvas(designDoc, side = 'front', options = {}) {
     if (!designDoc) throw new Error('No design document provided');
 
     const isVertical = designDoc.dimensions?.orientation === 'vertical';
@@ -297,7 +326,9 @@
     // Resolve side data (support double-sided or legacy flat)
     const sideData = (side === 'back' ? designDoc.back : designDoc.front) || (side === 'back' ? null : designDoc);
     const background = sideData?.background || (side === 'back' ? { type: 'solid', color: '#0F1E36' } : { type: 'solid', color: '#FAF8F5' });
-    const elements = sideData?.elements || [];
+    const elements = (sideData?.elements || []).filter(
+      (element) => element.id !== 'el_border' && element.id !== 'el_back_border'
+    );
 
     // 1. Draw Background
     if (background) {
@@ -390,7 +421,7 @@
             }
           } catch (_) {}
         }
-      } else if (el.type === 'qr') {
+      } else if (el.type === 'qr' && options.qrEnabled !== false) {
         const r = el.borderRadius || 8;
         drawRoundedRect(ctx, el.x, el.y, el.width, el.height, r);
         ctx.fillStyle = el.bgColor || '#FFFFFF';
@@ -401,42 +432,21 @@
           ctx.stroke();
         }
 
-        const qrSize = Math.min(el.width, el.height) - 16;
-        const qrX = el.x + 8;
-        const qrY = el.y + 8;
-        const cells = 21;
-        const cellSize = qrSize / cells;
-
-        ctx.fillStyle = el.fgColor || '#000000';
-        const finder = (fx, fy) => {
-          ctx.fillRect(qrX + fx * cellSize, qrY + fy * cellSize, 7 * cellSize, 7 * cellSize);
-          ctx.fillStyle = el.bgColor || '#FFFFFF';
-          ctx.fillRect(qrX + (fx + 1) * cellSize, qrY + (fy + 1) * cellSize, 5 * cellSize, 5 * cellSize);
-          ctx.fillStyle = el.fgColor || '#000000';
-          ctx.fillRect(qrX + (fx + 2) * cellSize, qrY + (fy + 2) * cellSize, 3 * cellSize, 3 * cellSize);
-        };
-
-        finder(0, 0);
-        finder(14, 0);
-        finder(0, 14);
-
-        let h = 5381;
-        const str = el.targetUrl || 'https://onevue.id';
-        for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-
-        for (let row = 0; row < cells; row++) {
-          for (let col = 0; col < cells; col++) {
-            const inFinder =
-              (row < 8 && col < 8) ||
-              (row < 8 && col >= 13) ||
-              (row >= 13 && col < 8);
-            if (!inFinder) {
-              const val = ((h ^ (row * 31 + col * 17)) >>> 0) % 100;
-              if (val > 48 || row === 6 || col === 6) {
-                ctx.fillRect(qrX + col * cellSize, qrY + row * cellSize, cellSize * 0.9, cellSize * 0.9);
-              }
-            }
-          }
+        const dataUrl = await getQrDataUrl(el.targetUrl, {
+          foreground: el.fgColor || '#000000',
+          background: el.bgColor || '#FFFFFF',
+          size: Math.max(80, Math.round(Math.min(el.width, el.height) - 16)),
+          margin: 1,
+          errorCorrectionLevel: el.errorCorrectionLevel || 'M',
+        });
+        const qrImage = new Image();
+        await new Promise((resolve) => {
+          qrImage.onload = resolve;
+          qrImage.onerror = resolve;
+          qrImage.src = dataUrl;
+        });
+        if (qrImage.naturalWidth) {
+          ctx.drawImage(qrImage, el.x + 8, el.y + 8, Math.min(el.width, el.height) - 16, Math.min(el.width, el.height) - 16);
         }
       }
 
@@ -447,16 +457,16 @@
   }
 
   /** Export high-resolution PNG (Front, Back, or Both) */
-  async function exportPng(designDoc, filename = 'visiting_card.png', side = 'front') {
+  async function exportPng(designDoc, filename = 'visiting_card.png', side = 'front', options = {}) {
     if (side === 'both') {
       const baseName = filename.replace(/\.png$/i, '');
-      await exportPng(designDoc, `${baseName}_front.png`, 'front');
+      await exportPng(designDoc, `${baseName}_front.png`, 'front', options);
       await new Promise((res) => setTimeout(res, 500));
-      await exportPng(designDoc, `${baseName}_back.png`, 'back');
+      await exportPng(designDoc, `${baseName}_back.png`, 'back', options);
       return;
     }
 
-    const canvas = await renderCardToCanvas(designDoc, side);
+    const canvas = await renderCardToCanvas(designDoc, side, options);
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
     if (!blob) throw new Error('Could not create PNG blob');
 
@@ -471,20 +481,20 @@
   }
 
   /** Export 2-page print-ready PDF (Page 1 = Front, Page 2 = Back) conforming to PDF-1.4 standards */
-  async function exportPdf(designDoc, filename = 'visiting_card.pdf') {
+  async function exportPdf(designDoc, filename = 'visiting_card.pdf', options = {}) {
     const isVertical = designDoc.dimensions?.orientation === 'vertical';
     // Standard business card: 3.5" x 2" at 72 pt/inch = 252 x 144 points (or 144 x 252 for vertical)
     const pdfWidth = isVertical ? 144 : 252;
     const pdfHeight = isVertical ? 252 : 144;
 
     // 1. Render Front Side
-    const canvasFront = await renderCardToCanvas(designDoc, 'front');
+    const canvasFront = await renderCardToCanvas(designDoc, 'front', options);
     const jpegFront = canvasFront.toDataURL('image/jpeg', 0.95);
     const base64Front = jpegFront.split(',')[1];
     const bytesFront = Uint8Array.from(atob(base64Front), (c) => c.charCodeAt(0));
 
     // 2. Render Back Side
-    const canvasBack = await renderCardToCanvas(designDoc, 'back');
+    const canvasBack = await renderCardToCanvas(designDoc, 'back', options);
     const jpegBack = canvasBack.toDataURL('image/jpeg', 0.95);
     const base64Back = jpegBack.split(',')[1];
     const bytesBack = Uint8Array.from(atob(base64Back), (c) => c.charCodeAt(0));
@@ -651,6 +661,60 @@
       category: 'Business',
     },
   };
+
+  const QUBORT_3D_PALETTES = [
+    ['#0F172A', '#38BDF8', '#F8FAFC', '#94A3B8'],
+    ['#FFFFFF', '#2563EB', '#0F172A', '#64748B'],
+    ['#111111', '#F59E0B', '#FFFFFF', '#A3A3A3'],
+    ['#FDF6EC', '#C2410C', '#3B2A1A', '#8A6D4F'],
+    ['#052E2B', '#34D399', '#ECFDF5', '#6EE7B7'],
+    ['#1E1B4B', '#A78BFA', '#F5F3FF', '#A5B4FC'],
+    ['#FFF1F2', '#E11D48', '#4C0519', '#9F1239'],
+    ['#F1F5F9', '#0EA5E9', '#0F172A', '#475569'],
+    ['#18181B', '#F43F5E', '#FAFAFA', '#A1A1AA'],
+    ['#ECFCCB', '#4D7C0F', '#1A2E05', '#3F6212'],
+  ];
+  const QUBORT_3D_MOTIFS = [
+    ['Cube', 'edge bar'],
+    ['Octahedron', 'split panel'],
+    ['Pyramid', 'centered'],
+    ['Prism', 'diagonal'],
+    ['Orbit sphere', 'top band'],
+  ];
+  const QUBORT_3D_NAMES = [
+    'Midnight Cyan', 'Blue Editorial', 'Amber Obsidian', 'Terracotta Atelier',
+    'Emerald Signal', 'Violet Orbit', 'Rose Studio', 'Skyline Slate',
+    'Crimson Carbon', 'Lime Foundry',
+  ];
+  QUBORT_3D_PALETTES.forEach((palette, paletteIndex) => {
+    QUBORT_3D_MOTIFS.forEach(([motif, layout], motifIndex) => {
+      const id = `qubort-3d-${String(paletteIndex * 5 + motifIndex + 1).padStart(2, '0')}`;
+      TEMPLATE_PRESETS[id] = {
+        orientation: 'horizontal',
+        defaultBackground: { type: 'solid', color: palette[0] },
+        backBackground: { type: 'solid', color: palette[2] },
+        primaryColor: palette[2],
+        accentColor: palette[1],
+        fontFamily: paletteIndex === 2 ? 'Cormorant Garamond, serif' : 'Inter, sans-serif',
+        category: 'Animated 3D',
+        motif,
+        layout,
+        paletteIndex,
+      };
+    });
+
+  });
+
+  function setTemplateCatalog(catalog) {
+    if (!Array.isArray(catalog)) return;
+    catalog.forEach((template) => {
+      if (!template || !template.id) return;
+      TEMPLATE_PRESETS[template.id] = {
+        ...(TEMPLATE_PRESETS[template.id] || {}),
+        ...template,
+      };
+    });
+  }
 
   function generateDefaultCardDesign(templateId, info = {}) {
     const tmpl = TEMPLATE_PRESETS[templateId] || TEMPLATE_PRESETS['academic-classic'];
@@ -1164,6 +1228,53 @@
       });
     }
 
+    const refineComposition = (elements, side) => {
+      const refined = elements.filter((element) => element.id !== 'el_border' && element.id !== 'el_back_border');
+      if (isVertical) {
+        return refined.map((element) => {
+          const updates = {
+            el_name: { x: 54, width: 492, align: 'left' },
+            el_title: { x: 58, width: 484, align: 'left' },
+            el_inst: { x: 58, width: 484, align: 'left' },
+            el_divider: { x: 58, width: 250 },
+            el_email: { x: 58, width: 484 },
+            el_phone: { x: 58, width: 484 },
+            el_location: { x: 58, width: 484 },
+            el_qr: { x: 350, y: 790, width: 150, height: 150 },
+            el_url: { x: 58, y: 958, width: 484, align: 'left' },
+            el_back_brand: { x: 58, width: 484, align: 'left' },
+            el_back_scan_hint: { x: 58, width: 484, align: 'left' },
+          };
+          return updates[element.id] ? { ...element, ...updates[element.id] } : element;
+        });
+      }
+
+      const updates = side === 'front'
+        ? {
+            el_photo: { x: 64, y: 76, width: 132, height: 132, borderWidth: 0 },
+            el_name: { x: 242, y: 82, width: 520, align: 'left' },
+            el_title: { x: 244, y: 138, width: 500, align: 'left' },
+            el_inst: { x: 244, y: 172, width: 500, align: 'left' },
+            el_divider: { x: 244, y: 222, width: 390, height: 3 },
+            el_email: { x: 244, y: 280, width: 420 },
+            el_phone: { x: 244, y: 322, width: 420 },
+            el_location: { x: 244, y: 364, width: 420 },
+            el_qr: { x: 824, y: 354, width: 156, height: 156, borderRadius: 8 },
+          }
+        : {
+            el_back_monogram: { x: 72, y: 84, width: 210, align: 'left' },
+            el_back_name: { x: 72, y: 190, width: 520, align: 'left' },
+            el_back_inst: { x: 72, y: 250, width: 520, align: 'left' },
+            el_back_tagline: { x: 72, y: 306, width: 520, align: 'left' },
+            el_back_qr: { x: 790, y: 156, width: 170, height: 170, borderRadius: 8 },
+            el_back_url: { x: 72, y: 520, width: 888, align: 'left' },
+          };
+      return refined.map((element) => updates[element.id] ? { ...element, ...updates[element.id] } : element);
+    };
+
+    const composedFrontElements = refineComposition(frontElements, 'front');
+    const composedBackElements = refineComposition(backElements, 'back');
+
     const frontBg = {
       type: tmpl.defaultBackground.type,
       color: tmpl.defaultBackground.color,
@@ -1186,19 +1297,20 @@
         unit: 'px',
       },
       background: frontBg,
-      elements: frontElements,
+      elements: composedFrontElements,
       front: {
         background: frontBg,
-        elements: frontElements,
+        elements: composedFrontElements,
       },
       back: {
         background: backBg,
-        elements: backElements,
+        elements: composedBackElements,
       },
     };
   }
 
   window.generateDefaultCardDesign = generateDefaultCardDesign;
+  window.setVisitingCardTemplateCatalog = setTemplateCatalog;
 
   window.OV.services.visitingCard = {
     getCard,
@@ -1209,11 +1321,13 @@
     publishCard,
     unpublishCard,
     uploadAsset,
+    getQrImageUrl,
     getPublicCard,
     exportVCard,
     renderCardToCanvas,
     exportPng,
     exportPdf,
     generateDefaultCardDesign,
+    setTemplateCatalog,
   };
 })();

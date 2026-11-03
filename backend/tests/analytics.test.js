@@ -61,12 +61,12 @@ process.env.ANALYTICS_HASH_SECRET = "analytics-test-secret";
 process.env.ANALYTICS_RATE_LIMIT_PER_MINUTE = "60";
 
 const mongoose = require(path.join(projectRoot, "node_modules", "mongoose"));
-const jwt = require(path.join(projectRoot, "node_modules", "jsonwebtoken"));
+const { createSession } = require(path.join(projectRoot, "lib", "session.ts"));
 
 describe("analytics pipeline", { concurrency: false }, () => {
-  let User, StudentProfile, UserWebsiteConfig, VisitingCard, AnalyticsEvent;
+  let User, StudentProfile, UserWebsiteConfig, VisitingCard, AnalyticsEvent, AuthSession, TrackedLink;
   let configRoute, publishRoute, publicProfileRoute, cardRoute, cardPublishRoute, publicCardRoute;
-  let eventsRoute, overviewRoute, resourcesRoute, detailRoute, timeseriesRoute, audienceRoute, sourcesRoute, eventListRoute, exportRoute;
+  let eventsRoute, overviewRoute, resourcesRoute, detailRoute, timeseriesRoute, audienceRoute, sourcesRoute, eventListRoute, exportRoute, trackedLinksRoute, redirectRoute;
   let resetAnalyticsRateLimits;
   let user1, user2, token1, token2, portfolioId, cardId, username;
   const createdUserIds = [];
@@ -78,6 +78,8 @@ describe("analytics pipeline", { concurrency: false }, () => {
     UserWebsiteConfig = require(path.join(projectRoot, "models", "UserWebsiteConfig.ts")).default;
     VisitingCard = require(path.join(projectRoot, "models", "VisitingCard.ts")).default;
     AnalyticsEvent = require(path.join(projectRoot, "models", "AnalyticsEvent.ts")).default;
+    AuthSession = require(path.join(projectRoot, "models", "AuthSession.ts")).default;
+    TrackedLink = require(path.join(projectRoot, "models", "TrackedLink.ts")).default;
     configRoute = require(path.join(projectRoot, "app", "api", "student", "website", "config", "route.ts"));
     publishRoute = require(path.join(projectRoot, "app", "api", "student", "website", "publish", "route.ts"));
     publicProfileRoute = require(path.join(projectRoot, "app", "api", "public", "profile", "[username]", "route.ts"));
@@ -93,14 +95,16 @@ describe("analytics pipeline", { concurrency: false }, () => {
     sourcesRoute = require(path.join(projectRoot, "app", "api", "analytics", "resources", "[resourceId]", "sources", "route.ts"));
     eventListRoute = require(path.join(projectRoot, "app", "api", "analytics", "resources", "[resourceId]", "events", "route.ts"));
     exportRoute = require(path.join(projectRoot, "app", "api", "analytics", "resources", "[resourceId]", "export", "route.ts"));
+    trackedLinksRoute = require(path.join(projectRoot, "app", "api", "tracked-links", "route.ts"));
+    redirectRoute = require(path.join(projectRoot, "app", "go", "[alias]", "route.ts"));
     resetAnalyticsRateLimits = require(path.join(projectRoot, "lib", "analytics", "rate-limit.ts")).resetAnalyticsRateLimits;
 
     username = `an${Date.now()}`.toLowerCase();
     user1 = await User.create({ name: "Analytics Owner", email: `${username}@example.com`, password: "hashed_password", identity: "student", username });
     user2 = await User.create({ name: "Other Owner", email: `${username}_b@example.com`, password: "hashed_password", identity: "student", username: `${username}b` });
     createdUserIds.push(user1._id, user2._id);
-    token1 = jwt.sign({ id: user1._id.toString(), email: user1.email }, jwtSecret);
-    token2 = jwt.sign({ id: user2._id.toString(), email: user2.email }, jwtSecret);
+    token1 = (await createSession(user1, new Request("http://localhost:3000"))).accessToken;
+    token2 = (await createSession(user2, new Request("http://localhost:3000"))).accessToken;
     await StudentProfile.create({ userId: user1._id, preferredName: "Analytics Owner", headline: "Portfolio analytics" });
 
     const configRes = await configRoute.PUT(new Request("http://localhost:3000/api/student/website/config", {
@@ -150,6 +154,8 @@ describe("analytics pipeline", { concurrency: false }, () => {
       await VisitingCard.deleteMany({ userId: { $in: createdUserIds } });
       await UserWebsiteConfig.deleteMany({ userId: { $in: createdUserIds } });
       await StudentProfile.deleteMany({ userId: { $in: createdUserIds } });
+      await AuthSession.deleteMany({ userId: { $in: createdUserIds } });
+      await TrackedLink.deleteMany({ ownerId: { $in: createdUserIds } });
       await User.deleteMany({ _id: { $in: createdUserIds } });
     }
     await mongoose.disconnect();
@@ -322,6 +328,48 @@ describe("analytics pipeline", { concurrency: false }, () => {
     const otherBody = await otherOverview.json();
     assert.equal(otherBody.resources.length, 0);
     assert.equal(otherBody.totals.pageViews, 0);
+  });
+
+  test("creates, redirects, and aggregates a tracked link", async () => {
+    const alias = `analytics-${Date.now()}`;
+    const created = await trackedLinksRoute.POST(new Request("http://localhost:3000/api/tracked-links", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token1}`, "content-type": "application/json" },
+      body: JSON.stringify({ alias, title: "Analytics destination", destinationUrl: "https://example.com/landing" }),
+    }));
+    assert.equal(created.status, 201);
+    const createdBody = await created.json();
+    assert.equal(createdBody.link.alias, alias);
+
+    const redirect = await redirectRoute.GET(new Request(`http://localhost:3000/go/${alias}`, {
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0",
+        "x-forwarded-for": "203.0.113.44",
+        "x-onevue-session-id": "tracked-session-12345678",
+        "x-onevue-visitor-id": "tracked-visitor-12345678",
+      },
+    }), { params: Promise.resolve({ alias }) });
+    assert.equal(redirect.status, 302);
+    assert.equal(redirect.headers.get("location"), "https://example.com/landing");
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const link = await TrackedLink.findOne({ alias }).lean();
+    const event = await AnalyticsEvent.findOne({ resourceId: link._id, eventType: "link_click" }).lean();
+    assert.ok(event);
+
+    const report = await overviewRoute.GET(new Request("http://localhost:3000/api/analytics/overview?type=tracked_link&compare=false", {
+      headers: { Authorization: `Bearer ${token1}` },
+    }));
+    assert.equal(report.status, 200);
+    const reportBody = await report.json();
+    assert.equal(reportBody.resources[0].resourceId, String(link._id));
+    assert.equal(reportBody.resources[0].linkClicks, 1);
+    assert.equal(reportBody.totals.visitors, 1);
+
+    const foreign = await trackedLinksRoute.GET(new Request("http://localhost:3000/api/tracked-links", {
+      headers: { Authorization: `Bearer ${token2}` },
+    }));
+    assert.equal((await foreign.json()).links.some((item) => item.alias === alias), false);
   });
 
   test("rate limits the public collector without breaking public pages", async () => {

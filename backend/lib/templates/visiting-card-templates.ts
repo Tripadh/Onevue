@@ -9,7 +9,8 @@ export type CardCategory =
   | "Freelancer"
   | "Developer"
   | "Creator"
-  | "Business";
+  | "Business"
+  | "Animated 3D";
 
 export interface CardTemplateDefinition {
   id: string;
@@ -31,6 +32,10 @@ export interface CardTemplateDefinition {
   primaryColor: string;
   accentColor: string;
   fontFamily: string;
+  motif?: "Cube" | "Octahedron" | "Pyramid" | "Prism" | "Orbit sphere";
+  layout?: "edge bar" | "split panel" | "centered" | "diagonal" | "top band";
+  paletteIndex?: number;
+  source?: "onevue" | "qubort-3d";
 }
 
 export const VISITING_CARD_TEMPLATES: Record<string, CardTemplateDefinition> = {
@@ -207,6 +212,76 @@ export const VISITING_CARD_TEMPLATES: Record<string, CardTemplateDefinition> = {
     fontFamily: "Inter, sans-serif",
   },
 };
+
+/*
+ * Imported from qubort-3d-card-templates (1).html.
+ * The source contains 10 palettes crossed with 5 animated motifs/layouts.
+ * They are represented as normal card templates so the existing gallery,
+ * persistence, and design-document pipeline remain authoritative.
+ */
+const QUBORT_3D_PALETTES = [
+  ["#0F172A", "#38BDF8", "#F8FAFC", "#94A3B8"],
+  ["#FFFFFF", "#2563EB", "#0F172A", "#64748B"],
+  ["#111111", "#F59E0B", "#FFFFFF", "#A3A3A3"],
+  ["#FDF6EC", "#C2410C", "#3B2A1A", "#8A6D4F"],
+  ["#052E2B", "#34D399", "#ECFDF5", "#6EE7B7"],
+  ["#1E1B4B", "#A78BFA", "#F5F3FF", "#A5B4FC"],
+  ["#FFF1F2", "#E11D48", "#4C0519", "#9F1239"],
+  ["#F1F5F9", "#0EA5E9", "#0F172A", "#475569"],
+  ["#18181B", "#F43F5E", "#FAFAFA", "#A1A1AA"],
+  ["#ECFCCB", "#4D7C0F", "#1A2E05", "#3F6212"],
+] as const;
+
+const QUBORT_3D_MOTIFS = [
+  ["Cube", "edge bar"],
+  ["Octahedron", "split panel"],
+  ["Pyramid", "centered"],
+  ["Prism", "diagonal"],
+  ["Orbit sphere", "top band"],
+] as const;
+
+const QUBORT_3D_TEMPLATE_NAMES = [
+  "Midnight Cyan",
+  "Blue Editorial",
+  "Amber Obsidian",
+  "Terracotta Atelier",
+  "Emerald Signal",
+  "Violet Orbit",
+  "Rose Studio",
+  "Skyline Slate",
+  "Crimson Carbon",
+  "Lime Foundry",
+] as const;
+
+QUBORT_3D_PALETTES.forEach(([background, accent, primary, muted], paletteIndex) => {
+  QUBORT_3D_MOTIFS.forEach(([motif, layout], motifIndex) => {
+    const number = paletteIndex * QUBORT_3D_MOTIFS.length + motifIndex + 1;
+    const id = `qubort-3d-${String(number).padStart(2, "0")}`;
+    VISITING_CARD_TEMPLATES[id] = {
+      id,
+      name: `Qubort 3D ${QUBORT_3D_TEMPLATE_NAMES[paletteIndex]} — ${motif}`,
+      category: "Animated 3D",
+      orientation: "horizontal",
+      description: `Animated ${motif.toLowerCase()} treatment with a ${layout} composition, imported from the Qubort 3D card collection.`,
+      tags: ["qubort", "3d", "animated", motif.toLowerCase(), layout, "imported"],
+      defaultBackground: {
+        type: "solid",
+        color: background,
+      },
+      backBackground: {
+        type: "solid",
+        color: primary,
+      },
+      primaryColor: primary,
+      accentColor: accent,
+      fontFamily: paletteIndex === 2 ? "Cormorant Garamond, serif" : "Inter, sans-serif",
+      motif,
+      layout,
+      paletteIndex,
+      source: "qubort-3d",
+    };
+  });
+});
 
 export interface StudentCardSeedInfo {
   name?: string;
@@ -845,6 +920,53 @@ export function generateDefaultCardDesign(
     });
   }
 
+  const refineComposition = (elements: ICardElement[], side: "front" | "back") => {
+    const refined = elements.filter((element) => element.id !== "el_border" && element.id !== "el_back_border");
+    if (isVertical) {
+      return refined.map((element) => {
+        const updates: Record<string, Partial<ICardElement>> = {
+          el_name: { x: 54, width: 492, align: "left" },
+          el_title: { x: 58, width: 484, align: "left" },
+          el_inst: { x: 58, width: 484, align: "left" },
+          el_divider: { x: 58, width: 250 },
+          el_email: { x: 58, width: 484 },
+          el_phone: { x: 58, width: 484 },
+          el_loc: { x: 58, width: 484 },
+          el_qr: { x: 350, y: 790, width: 150, height: 150 },
+          el_url: { x: 58, y: 958, width: 484, align: "left" },
+          el_back_brand: { x: 58, width: 484, align: "left" },
+          el_back_scan_hint: { x: 58, width: 484, align: "left" },
+        };
+        return updates[element.id] ? { ...element, ...updates[element.id] } : element;
+      });
+    }
+
+    const updates: Record<string, Partial<ICardElement>> = side === "front"
+      ? {
+          el_photo: { x: 64, y: 76, width: 132, height: 132, borderWidth: 0 },
+          el_name: { x: 242, y: 82, width: 520, align: "left" },
+          el_title: { x: 244, y: 138, width: 500, align: "left" },
+          el_inst: { x: 244, y: 172, width: 500, align: "left" },
+          el_divider: { x: 244, y: 222, width: 390, height: 3 },
+          el_email: { x: 244, y: 280, width: 420 },
+          el_phone: { x: 244, y: 322, width: 420 },
+          el_loc: { x: 244, y: 364, width: 420 },
+          el_qr: { x: 824, y: 354, width: 156, height: 156, borderRadius: 8 },
+        }
+      : {
+          el_back_monogram: { x: 72, y: 84, width: 210, align: "left" },
+          el_back_name: { x: 72, y: 190, width: 520, align: "left" },
+          el_back_inst: { x: 72, y: 250, width: 520, align: "left" },
+          el_back_tagline: { x: 72, y: 306, width: 520, align: "left" },
+          el_back_qr: { x: 790, y: 156, width: 170, height: 170, borderRadius: 8 },
+          el_back_url: { x: 72, y: 520, width: 888, align: "left" },
+        };
+    return refined.map((element) => updates[element.id] ? { ...element, ...updates[element.id] } : element);
+  };
+
+  const composedFrontElements = refineComposition(frontElements, "front");
+  const composedBackElements = refineComposition(backElements, "back");
+
   const frontBg: ICardBackground = {
     type: tmpl.defaultBackground.type,
     color: tmpl.defaultBackground.color,
@@ -868,15 +990,15 @@ export function generateDefaultCardDesign(
     },
     // Top-level legacy fallbacks
     background: frontBg,
-    elements: frontElements,
+    elements: composedFrontElements,
     // Standard double-sided
     front: {
       background: frontBg,
-      elements: frontElements,
+      elements: composedFrontElements,
     },
     back: {
       background: backBg,
-      elements: backElements,
+      elements: composedBackElements,
     },
   };
 }

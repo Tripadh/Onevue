@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import UserWebsiteConfig from "../../models/UserWebsiteConfig";
+import TrackedLink from "../../models/TrackedLink";
 import VisitingCard from "../../models/VisitingCard";
 import { AnalyticsResourceType } from "./constants";
 
@@ -35,6 +36,17 @@ interface CardLean {
   updatedAt?: Date | null;
 }
 
+interface TrackedLinkLean {
+  _id?: unknown;
+  ownerId?: unknown;
+  alias?: string;
+  title?: string;
+  destinationUrl?: string;
+  status?: string;
+  createdAt?: Date | null;
+  updatedAt?: Date | null;
+}
+
 function asString(value: unknown): string {
   return value == null ? "" : String(value);
 }
@@ -67,14 +79,29 @@ function mapCard(card: CardLean): AnalyticsResourceRecord {
   };
 }
 
+function mapTrackedLink(link: TrackedLinkLean): AnalyticsResourceRecord {
+  return {
+    resourceId: asString(link._id),
+    ownerId: asString(link.ownerId),
+    resourceType: "tracked_link",
+    displayName: link.title || link.alias || "Tracked link",
+    publicPath: link.alias ? `/go/${link.alias}` : null,
+    publicationStatus: link.status === "active" ? "published" : "disabled",
+    publishedAt: link.createdAt || null,
+    updatedAt: link.updatedAt || null,
+  };
+}
+
 export async function listOwnedResources(ownerId: unknown): Promise<AnalyticsResourceRecord[]> {
   const [sites, cards] = await Promise.all([
     UserWebsiteConfig.find({ userId: ownerId }).sort({ updatedAt: -1 }).limit(100).lean(),
     VisitingCard.find({ userId: ownerId }).sort({ updatedAt: -1 }).limit(100).lean(),
   ]);
+  const links = await TrackedLink.find({ ownerId }).sort({ updatedAt: -1 }).limit(100).lean();
   return [
     ...(sites as WebsiteLean[]).map(mapWebsite),
     ...(cards as CardLean[]).map(mapCard),
+    ...(links as TrackedLinkLean[]).map(mapTrackedLink),
   ];
 }
 
@@ -84,6 +111,8 @@ export async function findOwnedResource(ownerId: unknown, resourceId: string): P
   if (site) return mapWebsite(site);
   const card = await VisitingCard.findOne({ _id: resourceId, userId: ownerId }).lean();
   if (card) return mapCard(card);
+  const link = await TrackedLink.findOne({ _id: resourceId, ownerId }).lean();
+  if (link) return mapTrackedLink(link);
   return null;
 }
 
@@ -104,6 +133,10 @@ export async function findPublishedResource(resourceId: unknown, resourceType: u
       publishedSnapshot: { $ne: null },
     }).lean();
     return card ? mapCard(card) : null;
+  }
+  if (resourceType === "tracked_link") {
+    const link = await TrackedLink.findOne({ _id: resourceId, status: "active" }).lean();
+    return link ? mapTrackedLink(link) : null;
   }
   return null;
 }

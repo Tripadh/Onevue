@@ -259,6 +259,7 @@ function QRPreview({ url }) {
 function IdentityHero({ identity, profile, session, websiteConfig, onNavigate }) {
   const config = IDENTITY_DASHBOARD_CONFIG[identity];
   const name = identity === 'business' ? config.primary(profile) : session?.user?.name;
+  const profilePhotoUrl = session?.user?.profilePhotoUrl || null;
   const identityLine = [config.primary(profile), config.secondary(profile)].filter(Boolean).join(' · ');
   const username = session?.user?.username;
   const publicUrl = username ? `onevue.id/${username}` : '';
@@ -281,7 +282,14 @@ function IdentityHero({ identity, profile, session, websiteConfig, onNavigate })
       <div className="identity-hero-art" aria-label={`${config.label} identity preview`}>
         <div className="identity-hero-orbit identity-orbit-one" />
         <div className="identity-hero-orbit identity-orbit-two" />
-        <div className="identity-hero-monogram">{initials(name || config.label)}</div>
+        <div className={`identity-hero-monogram${profilePhotoUrl ? ' has-photo' : ''}`}>
+          <Avatar
+            initials={initials(name || config.label)}
+            src={profilePhotoUrl}
+            size={140}
+            alt={`${valueOrEmpty(session?.user?.name) || config.label} profile`}
+          />
+        </div>
         <div className="identity-hero-caption"><span>{config.focus}</span><strong>{username ? `/${username}` : 'Claim your public link'}</strong></div>
       </div>
     </section>
@@ -496,9 +504,15 @@ function SharedIdentityDashboard({ identity, session }) {
     const workspace = mappedWorkspace(identity, profile, session?.user);
     if (activeNav === 'visiting-card' && window.StudentVisitingCardPage) {
       const card = identity === 'student' ? profile : window.OV.identityWorkspace.toCardProfile(identity, profile, session?.user);
-      return <window.StudentVisitingCardPage session={session} studentProfile={card} basePath={config.basePath} />;
+      return <window.StudentVisitingCardPage session={session} studentProfile={card} identity={identity} basePath={config.basePath} />;
     }
-    if (activeNav === 'analytics' && window.StudentAnalyticsPage) return <window.StudentAnalyticsPage session={session} />;
+    if (activeNav === 'analytics' && window.LinkAnalyticsPage && location.pathname.toLowerCase().match(/\/analytics\/links\/[^/]+$/)) {
+      return <window.LinkAnalyticsPage basePath={config.basePath} session={session} />;
+    }
+    if (activeNav === 'analytics' && window.MyLinksPage && location.pathname.toLowerCase().includes('/analytics/links')) {
+      return <window.MyLinksPage basePath={config.basePath} session={session} />;
+    }
+    if (activeNav === 'analytics' && window.StudentAnalyticsPage) return <window.StudentAnalyticsPage session={session} basePath={config.basePath} />;
     if (activeNav === 'website-preview' && window.StudentWebsiteFullPreviewPage) return <window.StudentWebsiteFullPreviewPage session={session} studentProfile={workspace} basePath={config.basePath} />;
     if (activeNav === 'website' && window.StudentWebsitePage) return <window.StudentWebsitePage session={session} studentProfile={workspace} basePath={config.basePath} />;
     return <SharedIdentityOverview identity={identity} profile={profile} websiteConfig={websiteConfig} session={session} onNavigate={navigate} />;

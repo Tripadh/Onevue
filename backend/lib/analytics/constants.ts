@@ -1,15 +1,14 @@
 export const ANALYTICS_SDK_VERSION = "1";
 
-export const ANALYTICS_RESOURCE_TYPES = ["portfolio", "visiting_card"] as const;
+import {
+  ANALYTICS_EVENT_TAXONOMY,
+  ANALYTICS_RESOURCE_TAXONOMY,
+} from "./contracts";
+
+export const ANALYTICS_RESOURCE_TYPES = ANALYTICS_RESOURCE_TAXONOMY;
 export type AnalyticsResourceType = (typeof ANALYTICS_RESOURCE_TYPES)[number];
 
-export const ANALYTICS_EVENT_TYPES = [
-  "page_view",
-  "link_click",
-  "download",
-  "engagement",
-  "engagement_time",
-] as const;
+export const ANALYTICS_EVENT_TYPES = ANALYTICS_EVENT_TAXONOMY;
 export type AnalyticsEventType = (typeof ANALYTICS_EVENT_TYPES)[number];
 
 export const MAX_EVENT_BYTES = 8192;

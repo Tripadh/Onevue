@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { verifyAuth } from "../../../../lib/auth";
 import connectToDatabase from "../../../../lib/db";
+import { validateQrPayload } from "../../../../lib/qr";
 import VisitingCard, {
   normalizeDesignDocument,
   IVisitingCard,
@@ -380,6 +381,16 @@ export async function PUT(req: Request) {
             { message: "Element coordinates (x, y) must be numeric." },
             { status: 400 }
           );
+        }
+        if (el.type === "qr") {
+          try {
+            el.targetUrl = validateQrPayload(el.targetUrl);
+          } catch (error) {
+            return NextResponse.json(
+              { message: error instanceof Error ? error.message : "QR target URL is invalid." },
+              { status: 400 }
+            );
+          }
         }
       }
 
