@@ -1,0 +1,107 @@
+/* Shared specular edge highlight, driven by one delegated pointer listener. */
+.specular-button,
+.btn,
+button,
+[role="button"],
+input[type="button"],
+input[type="submit"] {
+  --sb-angle: 28deg;
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+  transition: transform .34s cubic-bezier(.2,.8,.2,1), box-shadow .34s cubic-bezier(.2,.8,.2,1);
+}
+.specular-button:not(:disabled):hover,
+.btn:not(:disabled):hover,
+button:not(:disabled):hover,
+[role="button"]:not([aria-disabled="true"]):hover,
+input[type="button"]:not(:disabled):hover,
+input[type="submit"]:not(:disabled):hover { transform: perspective(800px) translateY(-2px) translateZ(6px) rotateX(3deg); }
+.specular-button:not(:disabled):active,
+.btn:not(:disabled):active,
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+input[type="button"]:not(:disabled):active,
+input[type="submit"]:not(:disabled):active { transform: perspective(800px) translateY(1px) translateZ(-2px) scale(.985); }
+
+.specular-button::after,
+.btn::after,
+button::after,
+[role="button"]::after,
+input[type="button"]::after,
+input[type="submit"]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from calc(var(--sb-angle) - 24deg),
+    color-mix(in srgb, var(--text-2) 38%, transparent) 0deg,
+    color-mix(in srgb, var(--text-2) 42%, transparent) 285deg,
+    color-mix(in srgb, var(--text-1) 88%, transparent) 326deg,
+    color-mix(in srgb, var(--metal) 88%, transparent) 344deg,
+    color-mix(in srgb, var(--text-1) 45%, transparent) 354deg,
+    color-mix(in srgb, var(--text-2) 38%, transparent) 360deg
+  );
+  pointer-events: none;
+  opacity: .42;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition: opacity .22s ease;
+}
+
+.specular-button:hover::after,
+.specular-button:focus-visible::after,
+.specular-button.specular-light-active::after,
+.btn:hover::after,
+.btn:focus-visible::after,
+.btn.specular-light-active::after,
+button:hover::after,
+button:focus-visible::after,
+[role="button"]:hover::after,
+[role="button"]:focus-visible::after,
+[role="button"].specular-light-active::after,
+input[type="button"]:hover::after,
+input[type="button"]:focus-visible::after,
+input[type="submit"]:hover::after,
+input[type="submit"]:focus-visible::after {
+  opacity: .95;
+}
+
+.specular-button:disabled::after,
+.btn:disabled::after,
+button:disabled::after,
+input:disabled::after {
+  opacity: .2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specular-button::after,
+  .btn::after,
+  button::after,
+  [role="button"]::after,
+  input[type="button"]::after,
+  input[type="submit"]::after {
+    transition: none;
+  }
+}
+
+/* Keep the dimensional button motion, but remove the hard edge frame that
+   reads as a rectangular highlight on compact account and action controls. */
+.specular-button::after,
+.btn::after,
+button::after,
+[role="button"]::after,
+input[type="button"]::after,
+input[type="submit"]::after { display: none !important; }
+
+button:focus-visible,
+.specular-button:focus-visible,
+.btn:focus-visible,
+[role="button"]:focus-visible,
+input[type="button"]:focus-visible,
+input[type="submit"]:focus-visible { border-radius: 999px; }

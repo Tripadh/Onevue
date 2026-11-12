@@ -1,0 +1,47 @@
+/* Forest Black surface treatment for the rotating overview globe.
+   Blue is reserved for functional accents, so the surrounding washes stay neutral. */
+.identity-hero-art-globe {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 48% 54%, color-mix(in oklab, var(--text-2) 12%, transparent), transparent 48%),
+    radial-gradient(ellipse at 50% 110%, color-mix(in oklab, var(--text-1) 6%, transparent), transparent 57%),
+    linear-gradient(145deg, var(--bg-0) 0%, var(--bg-2) 52%, var(--bg-0) 100%);
+}
+.identity-hero-art-globe::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: .24;
+  background-image: radial-gradient(circle, color-mix(in oklab, var(--text-2) 30%, transparent) .7px, transparent 1px);
+  background-size: 47px 47px;
+  mask-image: radial-gradient(ellipse at 50% 48%, #000, transparent 76%);
+  pointer-events: none;
+}
+.identity-live-globe { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.identity-live-globe-canvas { display: block; width: 100%; height: 100%; }
+.identity-live-globe-fallback {
+  position: absolute;
+  left: 50%; top: 48%; width: min(330px, 76%); aspect-ratio: 1;
+  overflow: hidden; transform: translate(-50%, -50%); border: 1px solid color-mix(in oklab, var(--text-3) 52%, transparent);
+  border-radius: 50%; background:
+    radial-gradient(ellipse at 33% 36%, color-mix(in oklab, var(--text-1) 55%, transparent) 0 7%, transparent 8%),
+    radial-gradient(ellipse at 63% 65%, color-mix(in oklab, var(--bg-1) 84%, transparent) 0 18%, transparent 19%),
+    radial-gradient(circle at 34% 27%, color-mix(in oklab, var(--text-2) 38%, transparent), transparent 24%),
+    radial-gradient(circle at 60% 58%, var(--bg-2), var(--bg-0) 72%);
+  box-shadow: inset -28px -14px 42px color-mix(in oklab, var(--shade) 75.61%, transparent), inset 9px 4px 25px color-mix(in oklab, var(--text-1) 10%, transparent), 0 0 65px color-mix(in oklab, var(--text-2) 18%, transparent);
+}
+.identity-live-globe-fallback::before,.identity-live-globe-fallback::after { content: ''; position: absolute; inset: -2%; border: 1px solid color-mix(in oklab, var(--text-3) 40%, transparent); border-radius: 50%; }
+.identity-live-globe-fallback::after { inset: 17% -2%; transform: rotateX(65deg); }
+.identity-live-globe-fallback span,.identity-live-globe-fallback i { position: absolute; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--text-1); box-shadow: 0 0 13px 4px color-mix(in oklab, var(--text-1) 70%, transparent); }
+.identity-live-globe-fallback span { left: 39%; top: 38%; }.identity-live-globe-fallback i:nth-child(2) { left: 63%; top: 47%; }.identity-live-globe-fallback i:nth-child(3) { left: 49%; top: 63%; }.identity-live-globe-fallback i:nth-child(4) { left: 27%; top: 56%; }
+.identity-hero-art-globe .identity-hero-caption { z-index: 3; right: 26px; bottom: 22px; padding: 10px 13px; border: 1px solid color-mix(in oklab, var(--text-3) 45%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--bg-0) 68%, transparent); backdrop-filter: blur(12px); }
+.identity-hero-art-globe .identity-hero-caption span { color: var(--accent-text); }
+.identity-hero-art-globe .identity-hero-caption strong { color: var(--text-1); }
+@media (max-width: 700px) {
+  .identity-hero-art-globe { min-height: 280px; }
+  .identity-hero-art-globe .identity-hero-caption { right: 14px; bottom: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .identity-live-globe-canvas { animation: none !important; }
+}

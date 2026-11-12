@@ -1,0 +1,16 @@
+.lanyard { position: relative; width: 100%; height: 100%; min-height: 280px; overflow: hidden; }
+.lanyard-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.identity-lanyard-stage { width: 100%; height: 380px; min-height: 340px; position: relative; border: 1px solid color-mix(in oklab, var(--text-3) 24%, var(--line)); border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 50% 22%, color-mix(in oklab, var(--text-2) 20%, transparent), transparent 66%), linear-gradient(150deg, color-mix(in oklab, var(--bg-2) 92%, transparent), var(--bg-1)); }
+.identity-lanyard-stage::after { content: ""; position: absolute; inset: auto 12% 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--text-2) 45%, transparent), transparent); }
+.identity-lanyard-empty { display: grid; align-content: center; justify-items: center; gap: 12px; color: var(--text-3); letter-spacing: .16em; font-size: 10px; }
+.identity-lanyard-empty strong { color: var(--text-1); font: 500 38px/1 'Cormorant Garamond', serif; letter-spacing: .02em; }
+.identity-qr-art { display: block; width: 100%; height: 100%; }
+.identity-qr-art .qr-title { fill: var(--text-1); font: 600 24px Arial, sans-serif; letter-spacing: 2px; }
+.identity-qr-art .qr-name { fill: var(--text-1); font: 500 22px Arial, sans-serif; }
+.identity-qr-art .qr-handle { fill: var(--text-2); font: 16px Arial, sans-serif; }
+.identity-qr-art .qr-module { fill: var(--bg-0); }
+.identity-qr-art .qr-paper { fill: var(--text-1); }
+.identity-qr-art .qr-accent { fill: var(--primary); }
+.identity-qr-art .qr-mark { fill: var(--text-1); font: 700 18px Arial, sans-serif; }
+.identity-qr-art .qr-code { shape-rendering: crispEdges; }
+@media (max-width: 700px) { .identity-lanyard-stage { height: 340px; min-height: 320px; } }

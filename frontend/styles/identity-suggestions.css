@@ -1,0 +1,36 @@
+.identity-suggest-field { min-width: 0; }
+.identity-suggest-control { position: relative; }
+.identity-suggest-list {
+  position: absolute;
+  z-index: 120;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 260px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line-hi);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--bg-1) 94%, var(--bg-0));
+  box-shadow: 0 18px 42px color-mix(in oklab, var(--shade) 58.54%, transparent);
+  backdrop-filter: blur(18px);
+}
+.identity-suggest-option {
+  display: block;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-1);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.identity-suggest-option:hover, .identity-suggest-option.is-active {
+  background: color-mix(in oklab, var(--primary) 56%, transparent);
+}
+.identity-suggest-status {
+  padding: 8px 11px;
+  color: color-mix(in oklab, var(--text-1) 66%, transparent);
+  font-size: 11px;
+}
+.identity-suggest-status + .identity-suggest-option { margin-top: 2px; }
