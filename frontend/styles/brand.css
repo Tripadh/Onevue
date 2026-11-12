@@ -1,0 +1,97 @@
+.onevue-logo-lockup {
+  --onevue-mark-size: 32px;
+  --onevue-word-size: 25px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-1);
+  line-height: 1;
+  white-space: nowrap;
+}
+.onevue-logo-mark { flex: none; }
+.onevue-logo-copy { display: grid; justify-items: start; gap: 3px; }
+.onevue-logo-word {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--text-1);
+  font: 400 var(--onevue-word-size)/.88 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: -.045em;
+}
+.onevue-logo-word span:last-child {
+  background: linear-gradient(105deg, var(--text-1) 5%, var(--accent-text) 88%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.onevue-logo-tagline {
+  color: var(--accent-text);
+  font: 600 8px/1 Inter, sans-serif;
+  letter-spacing: .3em;
+}
+.onevue-feather-mark {
+  position: relative;
+  display: inline-block;
+  width: var(--onevue-mark-size, 32px);
+  height: calc(var(--onevue-mark-size, 32px) * .88);
+  flex: none;
+  perspective: 420px;
+  transform-style: preserve-3d;
+}
+.onevue-feather {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 91%;
+  transform-style: preserve-3d;
+  animation: onevue-feather-open-close 3.2s cubic-bezier(.45, 0, .55, 1) infinite;
+  backface-visibility: visible;
+}
+.onevue-feather svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px color-mix(in oklab, var(--shade) 60.98%, transparent)); }
+.onevue-feather path { stroke: color-mix(in oklab, var(--bg-0) 72%, transparent); stroke-width: .55; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.onevue-feather-left-outer { z-index: 1; --feather-close-z: -2deg; --feather-open-z: -10deg; --feather-close-y: -13deg; --feather-open-y: -27deg; animation-delay: -.3s; }
+.onevue-feather-left-outer path { fill: var(--primary); }
+.onevue-feather-left-inner { z-index: 2; --feather-close-z: -1deg; --feather-open-z: -5deg; --feather-close-y: -7deg; --feather-open-y: -15deg; animation-delay: -.16s; }
+.onevue-feather-left-inner path { fill: var(--text-1); }
+.onevue-feather-center { z-index: 5; --feather-close-z: 0deg; --feather-open-z: 0deg; --feather-close-y: 0deg; --feather-open-y: 0deg; }
+.onevue-feather-center path { fill: var(--primary); }
+.onevue-feather-right-inner { z-index: 3; --feather-close-z: 1deg; --feather-open-z: 5deg; --feather-close-y: 7deg; --feather-open-y: 15deg; animation-delay: -.12s; }
+.onevue-feather-right-inner path { fill: var(--text-1); }
+.onevue-feather-right-outer { z-index: 4; --feather-close-z: 2deg; --feather-open-z: 10deg; --feather-close-y: 13deg; --feather-open-y: 27deg; animation-delay: -.26s; }
+.onevue-feather-right-outer path { fill: var(--primary); }
+@keyframes onevue-feather-open-close {
+  0%, 100% { transform: rotateY(var(--feather-close-y)) rotateZ(var(--feather-close-z)) translateZ(0) scaleY(.96); }
+  50% { transform: rotateY(var(--feather-open-y)) rotateZ(var(--feather-open-z)) translateZ(3px) scaleY(1.03); }
+}
+.onevue-logo-lockup.is-icon-only { gap: 0; }
+.onevue-logo-lockup.is-icon-only .onevue-feather-mark { --onevue-mark-size: 28px; }
+.onevue-intro-logo { --onevue-mark-size: clamp(64px, 12vw, 96px); --onevue-word-size: clamp(72px, 11.8vw, 118px); gap: clamp(12px, 2vw, 22px); width: min(82vw, 590px); justify-content: center; filter: drop-shadow(0 12px 26px color-mix(in oklab, var(--shade) 39.02%, transparent)); transform-style: preserve-3d; animation: intro-logo .78s cubic-bezier(.2,.8,.2,1) both; }
+.onevue-intro-logo .onevue-logo-copy { justify-items: center; gap: 12px; }
+.onevue-intro-logo .onevue-logo-tagline { font-size: clamp(8px, 1.2vw, 11px); letter-spacing: .38em; }
+.onevue-intro-logo .onevue-logo-word { perspective: 700px; }
+.onevue-intro-logo .onevue-logo-word span { display: inline-block; opacity: 0; clip-path: inset(0 0 100%); transform: translateY(.2em) rotateX(-45deg); transform-origin: 50% 100%; animation: intro-title-word .62s cubic-bezier(.2,.75,.25,1) forwards; }
+.onevue-intro-logo .onevue-logo-word-vue { animation-delay: .16s; }
+.onevue-intro-logo .onevue-logo-tagline { opacity: 0; animation: intro-title-tagline .48s ease .66s forwards; }
+@keyframes intro-title-word { to { opacity: 1; clip-path: inset(0); transform: translateY(0) rotateX(0); } }
+@keyframes intro-title-tagline { to { opacity: 1; letter-spacing: .3em; } }
+.hero-identity-logo { --onevue-mark-size: 42px; --onevue-word-size: 40px; gap: 10px; }
+.brand .onevue-logo-lockup { --onevue-mark-size: 27px; --onevue-word-size: 25px; }
+.auth-brand-lockup { --onevue-mark-size: 30px; --onevue-word-size: 27px; }
+.onevue-nav-logo { --onevue-mark-size: 26px; --onevue-word-size: 22px; }
+.navbar-onevue-logo { --onevue-mark-size: 29px; --onevue-word-size: 27px; }
+.onevue-drawer-logo { --onevue-mark-size: 25px; --onevue-word-size: 21px; }
+.onevue-drawer-brand { display: flex; align-items: center; gap: 9px; }
+.onevue-drawer-role { color: var(--text-3); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.onevue-small-mark { --onevue-mark-size: 22px; }
+.identity-brand-logo { --onevue-mark-size: 26px; --onevue-word-size: 22px; }
+.identity-card-logo { --onevue-mark-size: 20px; --onevue-word-size: 17px; }
+.identity-brand-logo { gap: 8px; }
+.identity-card-logo { gap: 5px; }
+.visiting-card-brand-logo { --onevue-mark-size: 24px; --onevue-word-size: 21px; }
+.vc-template-brand-icon { --onevue-mark-size: 16px; width: 16px; height: 15px; vertical-align: middle; }
+.scatter-merge .onevue-feather-mark { --onevue-mark-size: 40px; }
+@media (prefers-reduced-motion: reduce) {
+  .onevue-feather { animation: none; transform: none; }
+}
+@media (max-width: 600px) {
+  .onevue-intro-logo { --onevue-mark-size: 54px; --onevue-word-size: clamp(58px, 14vw, 84px); gap: 10px; }
+  .onevue-intro-logo .onevue-logo-tagline { letter-spacing: .23em; }
+  .hero-identity-logo { --onevue-mark-size: 34px; --onevue-word-size: 34px; }
+}

@@ -15,12 +15,24 @@ a { color: inherit; text-decoration: none; }
 ::selection { background: color-mix(in oklab, var(--primary) 45%, transparent); color: var(--text-1); }
 :focus-visible { outline: 2px solid var(--soft); outline-offset: 3px; border-radius: 10px; }
 
-/* Atmosphere — fixed, theme-driven */
+/* Atmosphere — fixed, theme-driven.
+   Blue is reserved for functional accents, so the ambient washes stay neutral. */
 .ov-atmos { position: fixed; inset: 0; z-index: -2; pointer-events: none;
   background:
-    radial-gradient(1100px 700px at 78% -8%, color-mix(in oklab, var(--primary) 26%, transparent), transparent 62%),
-    radial-gradient(900px 620px at -10% 30%, color-mix(in oklab, var(--bg-2) 90%, transparent), transparent 70%),
-    radial-gradient(800px 600px at 60% 110%, color-mix(in oklab, var(--soft) 9%, transparent), transparent 70%),
+    radial-gradient(980px 640px at 78% -8%, color-mix(in oklab, var(--text-2) 7%, transparent), transparent 62%),
+    radial-gradient(860px 620px at -10% 30%, color-mix(in oklab, var(--bg-2) 20%, transparent), transparent 70%),
+    radial-gradient(720px 560px at 56% 108%, color-mix(in oklab, var(--text-2) 4%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--bg-0), var(--bg-1) 140%);
+}
+/* Auth-only ambient balance: distribute the existing theme colors without changing geometry. */
+body:has(.auth-page) .ov-atmos {
+  background:
+    radial-gradient(980px 680px at 16% 12%, color-mix(in oklab, var(--text-3) 2%, transparent), transparent 72%),
+    radial-gradient(1180px 760px at 48% 2%, color-mix(in oklab, var(--text-2) 2%, transparent), transparent 70%),
+    radial-gradient(920px 720px at 84% 22%, color-mix(in oklab, var(--text-2) 3%, transparent), transparent 72%),
+    radial-gradient(760px 620px at 50% 48%, color-mix(in oklab, var(--text-2) 2%, transparent), transparent 72%),
+    radial-gradient(900px 680px at 10% 92%, color-mix(in oklab, var(--text-3) 2%, transparent), transparent 74%),
+    radial-gradient(900px 680px at 90% 88%, color-mix(in oklab, var(--text-3) 2%, transparent), transparent 74%),
     linear-gradient(180deg, var(--bg-0), var(--bg-1) 140%);
 }
 .ov-noise { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .055; mix-blend-mode: overlay;
@@ -33,7 +45,7 @@ a { color: inherit; text-decoration: none; }
 h1, h2, h3, h4 { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 .eyebrow { font: 500 12px/1 'Inter', sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--text-2); display: inline-flex; align-items: center; gap: 10px; }
-.eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--accent); }
+.eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--text-3); }
 .h-display { font-size: clamp(48px, 9vw, 112px); font-weight: 400; line-height: .95; letter-spacing: -0.025em; }
 .h-section { font-size: clamp(36px, 5.4vw, 64px); font-weight: 400; }
 .h-card { font-size: 28px; }
@@ -47,15 +59,21 @@ p { margin: 0; text-wrap: pretty; }
 /* Glass primitive */
 .glass {
   position: relative;
-  background: linear-gradient(160deg, var(--glass-hi), var(--glass) 60%);
-  border: 1px solid var(--line);
+  transform-style: preserve-3d;
+  background: linear-gradient(148deg, color-mix(in oklab, var(--bg-2) 84%, transparent), color-mix(in oklab, var(--bg-1) 82%, transparent) 62%, color-mix(in oklab, var(--bg-0) 86%, transparent));
+  border: 1px solid color-mix(in oklab, var(--line-hi) 48%, var(--line));
   border-radius: 22px;
-  -webkit-backdrop-filter: blur(22px) saturate(140%); backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%); backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
-    inset 0 1px 0 var(--sheen),
+    inset 0 1px 0 color-mix(in oklab, var(--text-1) 10%, transparent),
+    inset 0 0 36px -30px color-mix(in oklab, var(--text-1) 34%, transparent),
     0 1px 2px var(--shade),
     0 12px 32px -12px var(--shade),
     0 40px 80px -40px var(--shade);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass:not(.nav-inner):not(.identity-floating-nav):not(.modal):not(.drawer):not(.toast):not(.tabs):not(.identity-account-menu) { transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .35s; }
+  .glass:not(.nav-inner):not(.identity-floating-nav):not(.modal):not(.drawer):not(.toast):not(.tabs):not(.identity-account-menu):hover { transform: perspective(1200px) translateY(-2px) rotateX(.7deg); border-color: var(--line-hi); }
 }
 .glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(135deg, var(--sheen), transparent 38%); opacity: .7; }
@@ -69,8 +87,6 @@ p { margin: 0; text-wrap: pretty; }
 .section-head.center { margin-inline: auto; text-align: center; justify-items: center; }
 .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--line-hi), transparent); border: 0; margin: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
-.skip { position: fixed; left: 16px; top: -60px; z-index: 200; padding: 10px 16px; border-radius: 10px; background: var(--primary); color: var(--on-primary); transition: top .2s; }
-.skip:focus { top: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
