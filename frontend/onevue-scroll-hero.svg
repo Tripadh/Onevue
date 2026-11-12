@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1920" y2="1080" gradientUnits="userSpaceOnUse"><stop stop-color="#0B1A14"/><stop offset=".52" stop-color="#212F29"/><stop offset="1" stop-color="#172520"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(620 405 -510 781 1035 446)" gradientUnits="userSpaceOnUse"><stop stop-color="#0F52BA" stop-opacity=".32"/><stop offset="1" stop-color="#0F52BA" stop-opacity="0"/></radialGradient>
+    <linearGradient id="card" x1="582" y1="272" x2="1292" y2="791" gradientUnits="userSpaceOnUse"><stop stop-color="#212F29"/><stop offset=".48" stop-color="#172520"/><stop offset="1" stop-color="#0B1A14"/></linearGradient>
+    <linearGradient id="edge" x1="581" y1="279" x2="1277" y2="781" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".68"/><stop offset=".48" stop-color="#7BA0D9" stop-opacity=".7"/><stop offset="1" stop-color="#172520" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7BA0D9"/><stop offset="1" stop-color="#0F52BA"/></linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#C0C3C2"/></linearGradient>
+    <filter id="shadow" x="379" y="153" width="1188" height="882" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="54"/></filter>
+    <filter id="soft" x="0" y="0" width="1920" height="1080" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="1.5"/></filter>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1920v1080H0z"/>
+  <path fill="url(#glow)" d="M0 0h1920v1080H0z"/>
+  <g opacity=".24" stroke="#FFFFFF"><path d="M0 870 1920 350M0 1010 1920 490M150 1080 1920 600M0 730 1920 210"/><path d="M520 0 830 1080M760 0l230 1080M1000 0l140 1080M1240 0l40 1080M1480 0l-60 1080"/></g>
+  <ellipse cx="971" cy="699" fill="#040C09" filter="url(#shadow)" rx="486" ry="163"/>
+  <g transform="rotate(-8 962 535)">
+    <path d="m575 295 691-75 91 63-693 78-89-66Z" fill="#0B1A14" stroke="#172520" stroke-width="3"/>
+    <path d="m664 361 693-78v426l-693 82V361Z" fill="#212F29" stroke="#7BA0D9" stroke-opacity=".48" stroke-width="4"/>
+    <path d="m589 291 691-76v426l-691 80V291Z" fill="url(#card)" stroke="url(#edge)" stroke-width="3"/>
+    <path d="m617 318 634-70v365l-634 74V318Z" stroke="#FFFFFF" stroke-opacity=".14"/>
+    <path d="m589 291 72 42v414l-72-48V291Z" fill="#212F29" fill-opacity=".7"/>
+    <path d="M730 390h286" stroke="#7BA0D9" stroke-width="5" stroke-linecap="round"/>
+    <text x="730" y="372" fill="#7BA0D9" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="7">ONEVUE  /  VERIFIED</text>
+    <text x="730" y="477" fill="url(#ivory)" font-family="Georgia,serif" font-size="61" font-weight="600">Your identity,</text>
+    <text x="730" y="547" fill="url(#ivory)" font-family="Georgia,serif" font-size="61" font-weight="600">beautifully in view.</text>
+    <text x="731" y="600" fill="#FFFFFF" fill-opacity=".62" font-family="Arial,sans-serif" font-size="19" letter-spacing="1">ONE PROFILE  ·  EVERY AUDIENCE  ·  YOUR STORY</text>
+    <circle cx="1159" cy="382" r="33" stroke="#7BA0D9" stroke-width="2"/><path d="M1142 382h34m-17-17v34" stroke="#7BA0D9" stroke-width="2"/>
+    <g opacity=".88"><path d="M730 655h207" stroke="#FFFFFF" stroke-opacity=".3"/><path d="M730 674h146" stroke="#FFFFFF" stroke-opacity=".16"/></g>
+    <text x="1100" y="655" fill="#7BA0D9" font-family="Arial,sans-serif" font-size="17" letter-spacing="3">ONE IDENTITY</text>
+    <path d="m1280 215 0 426 77 68V283l-77-68Z" fill="#0B1A14" stroke="#7BA0D9" stroke-opacity=".4" stroke-width="2"/>
+  </g>
+  <g opacity=".86" filter="url(#soft)"><circle cx="1514" cy="289" r="4" fill="#7BA0D9"/><circle cx="445" cy="542" r="3" fill="#FFFFFF"/><circle cx="1478" cy="738" r="3" fill="#7BA0D9"/></g>
+  <text x="114" y="979" fill="#FFFFFF" fill-opacity=".46" font-family="Arial,sans-serif" font-size="15" letter-spacing="6">A NEW DIMENSION OF PROFESSIONAL IDENTITY</text>
+</svg>
