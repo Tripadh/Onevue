@@ -1,0 +1,83 @@
+/* OneVue premium palette: Forest Black surfaces, Sapphire accent, Soft Blue text.
+   Single source of truth for colour. Legacy aliases below keep every existing
+   component and effect connected by value. */
+@property --bg-0 { syntax: '<color>'; inherits: true; initial-value: #0B1A14; }
+@property --bg-1 { syntax: '<color>'; inherits: true; initial-value: #172520; }
+@property --bg-2 { syntax: '<color>'; inherits: true; initial-value: #212F29; }
+@property --surface-3 { syntax: '<color>'; inherits: true; initial-value: #303C37; }
+@property --primary { syntax: '<color>'; inherits: true; initial-value: #0F52BA; }
+@property --primary-hi { syntax: '<color>'; inherits: true; initial-value: #2763C1; }
+@property --primary-lo { syntax: '<color>'; inherits: true; initial-value: #0E4188; }
+@property --accent-text { syntax: '<color>'; inherits: true; initial-value: #7BA0D9; }
+@property --soft { syntax: '<color>'; inherits: true; initial-value: #7BA0D9; }
+@property --metal { syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+@property --accent { syntax: '<color>'; inherits: true; initial-value: #0F52BA; }
+@property --text-1 { syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+@property --text-2 { syntax: '<color>'; inherits: true; initial-value: #C0C3C2; }
+@property --text-3 { syntax: '<color>'; inherits: true; initial-value: #949A98; }
+@property --on-primary { syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+@property --glow { syntax: '<color>'; inherits: true; initial-value: rgb(15 82 186 / 32%); }
+@property --glass { syntax: '<color>'; inherits: true; initial-value: rgb(23 37 32 / 58%); }
+@property --glass-hi { syntax: '<color>'; inherits: true; initial-value: rgb(33 47 41 / 78%); }
+@property --line { syntax: '<color>'; inherits: true; initial-value: rgb(192 195 194 / 16%); }
+@property --line-hi { syntax: '<color>'; inherits: true; initial-value: rgb(123 160 217 / 42%); }
+@property --shade { syntax: '<color>'; inherits: true; initial-value: rgb(4 12 9 / 82%); }
+@property --sheen { syntax: '<color>'; inherits: true; initial-value: rgb(255 255 255 / 8%); }
+
+:root {
+  --bg-0: #0B1A14;
+  --bg-1: #172520;
+  --bg-2: #212F29;
+  --surface-3: #303C37;
+  --primary: #0F52BA;
+  --primary-hi: #2763C1;
+  --primary-lo: #0E4188;
+  --accent-text: #7BA0D9;
+  --on-primary: #FFFFFF;
+  --metal: #FFFFFF;
+  --text-1: #FFFFFF;
+  --text-2: #C0C3C2;
+  --text-3: #949A98;
+  /* --accent is a FILL token only. Never use it for text, icons or borders on
+     a dark surface: sapphire reaches only 2.51:1 there. Use --accent-text. */
+  --accent: #0F52BA;
+  --soft: #7BA0D9;
+  --glow: rgb(15 82 186 / 32%);
+  --glass: rgb(23 37 32 / 58%);
+  --glass-hi: rgb(33 47 41 / 78%);
+  --line: rgb(192 195 194 / 16%);
+  --line-hi: rgb(123 160 217 / 42%);
+  --shade: rgb(4 12 9 / 82%);
+  --sheen: rgb(255 255 255 / 8%);
+  --danger: #fb7185;
+
+  /* Legacy token aliases keep all existing components and effects connected.
+     Values now resolve into the Forest Black / Sapphire palette. */
+  --obsidian-canvas: var(--bg-0);
+  --card-surface: var(--bg-2);
+  --electric-violet: var(--primary);
+  --violet-light: var(--accent-text);
+  --primary-text: var(--text-1);
+  --muted-text: var(--text-3);
+  --forest-green: var(--bg-0);
+  --deep-ocean: var(--bg-1);
+  --network-teal: var(--primary);
+  --city-light: var(--accent-text);
+  --jet-black: var(--bg-0);
+  --bone-white: var(--text-1);
+  --racing-red: var(--primary);
+
+  --scheme: dark;
+  --theme-fade: 500ms cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+  transition: --bg-0 var(--theme-fade), --bg-1 var(--theme-fade), --bg-2 var(--theme-fade),
+    --surface-3 var(--theme-fade),
+    --primary var(--theme-fade), --primary-hi var(--theme-fade), --primary-lo var(--theme-fade),
+    --accent-text var(--theme-fade), --soft var(--theme-fade), --metal var(--theme-fade),
+    --accent var(--theme-fade),
+    --text-1 var(--theme-fade), --text-2 var(--theme-fade), --text-3 var(--theme-fade), --on-primary var(--theme-fade),
+    --glow var(--theme-fade),
+    --glass var(--theme-fade), --glass-hi var(--theme-fade), --line var(--theme-fade), --line-hi var(--theme-fade),
+    --shade var(--theme-fade), --sheen var(--theme-fade);
+}
+@media (prefers-reduced-motion: reduce) { :root { --theme-fade: 1ms; } }
