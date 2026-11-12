@@ -63,16 +63,16 @@ function StudentTopbar({
     >
       {/* Left: Sidebar Toggle + Brand + Breadcrumb */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button
+        <window.SpecularButton
           className="icon-btn show-mobile-nav"
           onClick={onOpenMobileDrawer}
           aria-label="Open navigation menu"
           style={{ width: 36, height: 36 }}
         >
           <Icon.menu />
-        </button>
+        </window.SpecularButton>
 
-        <button
+        <window.SpecularButton
           className="icon-btn hide-mobile-nav"
           onClick={onToggleSidebar}
           aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -80,20 +80,13 @@ function StudentTopbar({
           title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {isSidebarCollapsed ? <StudentIcons.collapseRight /> : <StudentIcons.collapseLeft />}
-        </button>
+        </window.SpecularButton>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="brand-mark" style={{ width: 22, height: 22 }}>
-            <span />
-          </div>
-          <span className="brand-word serif" style={{ fontSize: 21, fontWeight: 600 }}>
-            OneVue
-          </span>
-        </div>
+        <window.OneVueLogo className="onevue-nav-logo" />
 
         <div className="hide-mobile-nav" style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 8 }}>
           <span className="faint" style={{ fontSize: 13 }}>/</span>
-          <span className="badge" style={{ fontSize: 11, padding: '0 8px', height: 22, background: 'color-mix(in oklab, var(--accent) 12%, transparent)' }}>
+          <span className="badge" style={{ fontSize: 11, padding: '0 8px', height: 22, background: 'color-mix(in oklab, var(--text-2) 12%, transparent)' }}>
             Student
           </span>
           <span className="faint" style={{ fontSize: 13 }}>/</span>
@@ -139,7 +132,7 @@ function StudentTopbar({
 
       {/* Right: Actions */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button
+        <window.SpecularButton
           className="icon-btn"
           aria-label="Notifications"
           title="Notifications (All caught up)"
@@ -147,12 +140,10 @@ function StudentTopbar({
           onClick={() => toast.push({ title: 'Notifications', body: 'No pending alerts.', tone: 'info' })}
         >
           <StudentIcons.bell />
-        </button>
-
-        <ThemePill />
+        </window.SpecularButton>
 
         <div style={{ position: 'relative' }} ref={menuRef}>
-          <button
+          <window.SpecularButton
             onClick={() => setAccountMenuOpen(!accountMenuOpen)}
             style={{
               background: 'none',
@@ -166,12 +157,13 @@ function StudentTopbar({
             }}
             aria-expanded={accountMenuOpen}
             aria-haspopup="true"
+            aria-label="Account menu"
           >
-            <Avatar initials={initials} size={34} ring />
+            <Avatar initials={initials} src={session?.user?.profilePhotoUrl} size={34} ring />
             <span className="hide-mobile-nav" style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--text-1)' }}>
               {session?.user?.name || 'Student'}
             </span>
-          </button>
+          </window.SpecularButton>
 
           {accountMenuOpen && (
             <div
@@ -180,7 +172,7 @@ function StudentTopbar({
                 position: 'absolute',
                 right: 0,
                 top: 'calc(100% + 10px)',
-                width: 240,
+                width: 250,
                 padding: '12px',
                 borderRadius: 18,
                 display: 'grid',
@@ -190,12 +182,31 @@ function StudentTopbar({
                 border: '1px solid var(--line-hi)',
               }}
             >
-              <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--line)' }}>
-                <strong style={{ display: 'block', fontSize: 14 }}>{session?.user?.name}</strong>
-                <span className="faint" style={{ fontSize: 12 }}>{session?.user?.email}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 8px 10px', borderBottom: '1px solid var(--line)' }}>
+                <Avatar initials={initials} src={session?.user?.profilePhotoUrl} size={38} ring />
+                <div style={{ overflow: 'hidden' }}>
+                  <strong style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: 'var(--text-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {session?.user?.name || 'Student'}
+                  </strong>
+                  <span className="faint" style={{ fontSize: 12, display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {session?.user?.email}
+                  </span>
+                </div>
               </div>
 
-              <button
+              <window.SpecularButton
+                className="btn btn-ghost"
+                style={{ justifyContent: 'flex-start', fontSize: 13, height: 36, padding: '0 8px' }}
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  navigate('/app/student/profile');
+                }}
+              >
+                <StudentIcons.profile style={{ marginRight: 8 }} />
+                My Profile
+              </window.SpecularButton>
+
+              <window.SpecularButton
                 className="btn btn-ghost"
                 style={{ justifyContent: 'flex-start', fontSize: 13, height: 36, padding: '0 8px' }}
                 onClick={() => {
@@ -205,9 +216,9 @@ function StudentTopbar({
               >
                 <StudentIcons.identity style={{ marginRight: 8 }} />
                 Edit Academic Identity
-              </button>
+              </window.SpecularButton>
 
-              <button
+              <window.SpecularButton
                 className="btn btn-ghost"
                 style={{ justifyContent: 'flex-start', fontSize: 13, height: 36, padding: '0 8px' }}
                 onClick={() => {
@@ -217,18 +228,18 @@ function StudentTopbar({
               >
                 <StudentIcons.website style={{ marginRight: 8 }} />
                 Website Settings
-              </button>
+              </window.SpecularButton>
 
               <div style={{ borderTop: '1px solid var(--line)', margin: '4px 0' }} />
 
-              <button
+              <window.SpecularButton
                 className="btn btn-ghost danger"
-                style={{ justifyContent: 'flex-start', fontSize: 13, height: 36, padding: '0 8px', color: '#ef4444' }}
+                style={{ justifyContent: 'flex-start', fontSize: 13, height: 36, padding: '0 8px', color: 'var(--accent-text)' }}
                 onClick={handleSignOut}
               >
                 <StudentIcons.logout style={{ marginRight: 8 }} />
                 Sign Out
-              </button>
+              </window.SpecularButton>
             </div>
           )}
         </div>
@@ -241,7 +252,7 @@ function StudentTopbar({
 const STUDENT_NAV_ITEMS = [
   { id: 'overview', path: '/app/student', label: 'Overview', icon: StudentIcons.overview },
   { id: 'identity', path: '/app/student/identity', label: 'Identity', icon: StudentIcons.identity },
-  { id: 'visiting-card', path: '/app/student/visiting-card', label: 'Visiting Card', icon: StudentIcons.card },
+  { id: 'visiting-card', path: '/app/student/visiting-card/overview', label: 'Visiting Card', icon: StudentIcons.card },
   { id: 'analytics', path: '/app/student/analytics', label: 'Analytics', icon: StudentIcons.analytics },
   { id: 'website', path: '/app/student/website', label: 'My Website', icon: StudentIcons.website },
 ];
@@ -286,7 +297,7 @@ function StudentSidebar({ isCollapsed, onToggleCollapse, activeItem, onNavigate 
           const isActive = activeItem === item.id;
           const IconComp = item.icon;
           return (
-            <button
+            <window.SpecularButton
               key={item.id}
               onClick={() => onNavigate(item.path)}
               className={'student-nav-btn ' + (isActive ? 'is-active' : '')}
@@ -314,7 +325,7 @@ function StudentSidebar({ isCollapsed, onToggleCollapse, activeItem, onNavigate 
                 position: 'relative',
               }}
             >
-              <span style={{ color: isActive ? 'var(--accent)' : 'inherit', display: 'grid', placeItems: 'center' }}>
+              <span style={{ color: isActive ? 'var(--accent-text)' : 'inherit', display: 'grid', placeItems: 'center' }}>
                 <IconComp />
               </span>
               {!isCollapsed && <span>{item.label}</span>}
@@ -329,7 +340,7 @@ function StudentSidebar({ isCollapsed, onToggleCollapse, activeItem, onNavigate 
                   }}
                 />
               )}
-            </button>
+            </window.SpecularButton>
           );
         })}
       </nav>
@@ -347,7 +358,7 @@ function StudentSidebar({ isCollapsed, onToggleCollapse, activeItem, onNavigate 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent)' }}>OneVue Academic</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-text)' }}>OneVue Academic</span>
               <span className="serif" style={{ fontSize: 13, color: 'var(--text-3)' }}>I</span>
             </div>
             <p className="faint" style={{ fontSize: 11.5, margin: 0, lineHeight: 1.4 }}>
@@ -356,7 +367,7 @@ function StudentSidebar({ isCollapsed, onToggleCollapse, activeItem, onNavigate 
           </div>
         ) : (
           <div style={{ textAlign: 'center' }}>
-            <span className="serif" style={{ fontSize: 16, color: 'var(--accent)', fontWeight: 600 }}>I</span>
+            <span className="serif" style={{ fontSize: 16, color: 'var(--accent-text)', fontWeight: 600 }}>I</span>
           </div>
         )}
       </div>
@@ -381,13 +392,13 @@ function StudentMobileDrawer({ isOpen, onClose, activeItem, onNavigate }) {
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div className="brand-mark" style={{ width: 22, height: 22 }}><span /></div>
-            <span className="serif" style={{ fontSize: 22, fontWeight: 600 }}>OneVue Student</span>
+          <div className="onevue-drawer-brand">
+            <window.OneVueLogo className="onevue-drawer-logo" />
+            <span className="onevue-drawer-role">Student</span>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close menu" style={{ width: 34, height: 34 }}>
+          <window.SpecularButton className="icon-btn" onClick={onClose} aria-label="Close menu" style={{ width: 34, height: 34 }}>
             <Icon.x />
-          </button>
+          </window.SpecularButton>
         </div>
 
         <nav style={{ display: 'grid', gap: 8 }}>
@@ -395,7 +406,7 @@ function StudentMobileDrawer({ isOpen, onClose, activeItem, onNavigate }) {
             const isActive = activeItem === item.id;
             const IconComp = item.icon;
             return (
-              <button
+              <window.SpecularButton
                 key={item.id}
                 onClick={() => {
                   onNavigate(item.path);
@@ -409,7 +420,7 @@ function StudentMobileDrawer({ isOpen, onClose, activeItem, onNavigate }) {
                   height: 46,
                   padding: '0 16px',
                   borderRadius: 14,
-                  border: isActive ? '1px solid var(--accent)' : '1px solid transparent',
+                  border: isActive ? '1px solid var(--line-hi)' : '1px solid transparent',
                   background: isActive ? 'color-mix(in oklab, var(--accent) 15%, var(--glass))' : 'transparent',
                   color: 'var(--text-1)',
                   fontWeight: isActive ? 600 : 500,
@@ -418,11 +429,11 @@ function StudentMobileDrawer({ isOpen, onClose, activeItem, onNavigate }) {
                   textAlign: 'left',
                 }}
               >
-                <span style={{ color: isActive ? 'var(--accent)' : 'var(--text-2)' }}>
+                <span style={{ color: isActive ? 'var(--accent-text)' : 'var(--text-2)' }}>
                   <IconComp />
                 </span>
                 <span>{item.label}</span>
-              </button>
+              </window.SpecularButton>
             );
           })}
         </nav>

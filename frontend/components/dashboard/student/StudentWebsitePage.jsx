@@ -12,25 +12,29 @@ const { useLocation: sUseLocation, useNavigate: sUseNavigate, Link: sLink } = Re
    - Preview: Live draft preview with Desktop / Mobile viewport toggle
    ========================================================================= */
 
-/* Canonical Approved Template Registry */
-const CANONICAL_TEMPLATES = [
-  {
-    id: 'magicui-portfolio',
-    version: '1.0.0',
-    name: 'Magic UI Portfolio',
-    author: 'Magic UI & OneVue Design',
-    tagline: 'Modern, high-performance developer portfolio with smooth micro-interactions, dark/light theme awareness, verified badges, and interactive project cards.',
-    tags: ['Modern', 'Micro-interactions', 'Academic & Tech', 'Responsive'],
-    supportedSections: ['about', 'education', 'projects', 'skills', 'work', 'achievements', 'contact'],
-    features: [
-      'Light, Dark, and System theme matching',
-      'Dynamic accent color tinting',
-      'Interactive project showcase and link embeds',
-      'Verified academic credentials & honors',
-      'Fast server-side rendering with no unneeded dependencies',
-    ],
-  },
-];
+/* Approved templates come from the shared registry. Only registered adapters are listed. */
+const CANONICAL_TEMPLATES = (window.OV && window.OV.createCustomize)
+  ? window.OV.createCustomize.listTemplates()
+  : [];
+
+function TemplateGalleryPreview({ template, accentColor, selected, published }) {
+  const style = template.visualStyle || 'classic';
+  return (
+    <div className={`portfolio-template-tile portfolio-template-tile--${style}`} style={{ '--preview-accent': accentColor }}>
+      <div className="portfolio-template-tile__meta">
+        <span>{template.role === 'portfolio' ? '3D PORTFOLIO' : 'PORTFOLIO'}</span>
+        <div>{selected && <b>Selected</b>}{published && <b>Live</b>}</div>
+      </div>
+      <div className="portfolio-template-tile__scene" aria-hidden="true">
+        {style === 'orbital' && <><i className="tile-orbit" /><i className="tile-orbit tile-orbit--second" /><i className="tile-object">OV</i></>}
+        {style === 'prism' && <><i className="tile-prism" /><i className="tile-panel tile-panel--one" /><i className="tile-panel tile-panel--two" /></>}
+        {style === 'kinetic' && <><i className="tile-monogram">OV</i><i className="tile-panel tile-panel--one" /><i className="tile-panel tile-panel--two" /></>}
+        {style === 'classic' && <><i className="tile-panel tile-panel--one" /><i className="tile-panel tile-panel--two" /></>}
+      </div>
+      <div className="portfolio-template-tile__footer"><span>{template.name}</span><span>↗</span></div>
+    </div>
+  );
+}
 
 /* Specialized Website Icons */
 const WebsiteIcons = {
@@ -124,7 +128,7 @@ const WebsiteIcons = {
   ),
 };
 
-function StudentWebsitePage({ session, studentProfile }) {
+function StudentWebsitePage({ session, studentProfile, basePath = '/app/student' }) {
   const toast = useToast();
   const navigate = sUseNavigate();
 
@@ -134,35 +138,30 @@ function StudentWebsitePage({ session, studentProfile }) {
   /* Backend state */
   const [loading, setLoading] = sUseState(true);
   const [config, setConfig] = sUseState(null);
-  const [templateCatalog, setTemplateCatalog] = sUseState(CANONICAL_TEMPLATES);
   const [history, setHistory] = sUseState([]);
   const [activeRevisionId, setActiveRevisionId] = sUseState(null);
   const [activeRevisionNumber, setActiveRevisionNumber] = sUseState(null);
   const [previewData, setPreviewData] = sUseState(null);
+  const [contract, setContract] = sUseState(null);
+  const [templates, setTemplates] = sUseState(CANONICAL_TEMPLATES);
 
-  /* Working customization form state */
+  /* Working customization form state. Initial values come from the identity
+     contract; they are replaced by the stored draft before any interaction. */
   const [themeMode, setThemeMode] = sUseState('system');
-  const [accentColor, setAccentColor] = sUseState('#3b82f6');
-  const [visibleSections, setVisibleSections] = sUseState([
-    'about',
-    'education',
-    'projects',
-    'skills',
-    'work',
-    'achievements',
-    'contact',
-  ]);
+  const [accentColor, setAccentColor] = sUseState('var(--accent-text)');
+  const [visibleSections, setVisibleSections] = sUseState([]);
+  const [sectionOrder, setSectionOrder] = sUseState([]);
+  const configRef = sUseRef(null);
+  const defaultsAppliedRef = sUseRef(false);
   const [savingCustomization, setSavingCustomization] = sUseState(false);
   const [selectingTemplate, setSelectingTemplate] = sUseState(false);
+  const pendingTemplateRef = sUseRef(null);
 
   /* Modals */
   const [previewOpen, setPreviewOpen] = sUseState(false);
+  const [previewTemplateId, setPreviewTemplateId] = sUseState(null);
   const [previewViewport, setPreviewViewport] = sUseState('desktop'); // 'desktop' | 'mobile'
   const [previewLoading, setPreviewLoading] = sUseState(false);
-  // Candidate-template preview: the same secure rendering contract the admin
-  // preview uses, with representative sample data. Independent of the student's
-  // own draft, and it never selects, saves or publishes anything.
-  const [samplePreview, setSamplePreview] = sUseState(null); // {id, version, name, html, error, loading}
   const [publishModalOpen, setPublishModalOpen] = sUseState(false);
   const [publishing, setPublishing] = sUseState(false);
   const [rollbackModalItem, setRollbackModalItem] = sUseState(null);
@@ -179,14 +178,79 @@ function StudentWebsitePage({ session, studentProfile }) {
   const [claimingUsername, setClaimingUsername] = sUseState(false);
 
   /* Endpoints & Auth */
-  const apiBase = (window.OV_ENV && window.OV_ENV.API_BASE) || 'http://localhost:3000/api';
-  const portfolioBase = (window.OV_ENV && window.OV_ENV.PORTFOLIO_BASE) || 'http://localhost:3001';
+  const apiBase = (window.OV_ENV && window.OV_ENV.API_BASE) || '/__local-data';
 
   const getAuthToken = sUseCallback(() => {
     return session?.token || (window.OV?.core?.db?.get('session')?.token);
   }, [session]);
 
+  /* Keep renderer capabilities from the frontend mirror while respecting the
+     template ids approved by the connected API. */
+  sUseEffect(() => {
+    let cancelled = false;
+    const mirrorIds = CANONICAL_TEMPLATES.map((template) => template.id);
+    (async () => {
+      try {
+        const res = await fetch(`${apiBase}/templates`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data && data.success && Array.isArray(data.templates)
+          ? data.templates
+            .filter((template) => mirrorIds.indexOf(template.id) !== -1)
+            .map((template) => ({
+              ...CANONICAL_TEMPLATES.find((local) => local.id === template.id),
+              ...template,
+            }))
+          : [];
+        if (!cancelled && list.length) setTemplates(list);
+      } catch {
+        /* Keep the local approved mirror when the registry is unreachable. */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [apiBase]);
+
   /* ---------------- Data Fetchers ---------------- */
+
+  /* Defaults only apply when the user has never stored a customization. An
+     explicitly saved empty list is respected instead of being replaced. */
+  const applyContractDefaults = sUseCallback((nextContract) => {
+    if (!nextContract || !nextContract.defaultSections || defaultsAppliedRef.current) return;
+    const saved = configRef.current && configRef.current.customization;
+    if (saved && Array.isArray(saved.visibleSections)) {
+      defaultsAppliedRef.current = true;
+      return;
+    }
+    defaultsAppliedRef.current = true;
+    if (Array.isArray(nextContract.defaultSections.visible)) {
+      setVisibleSections(nextContract.defaultSections.visible.slice());
+    }
+    if (Array.isArray(nextContract.defaultSections.order)) {
+      setSectionOrder(nextContract.defaultSections.order.slice());
+    }
+  }, []);
+
+  const fetchContract = sUseCallback(async (templateId) => {
+    const identity = session && session.user && session.user.identity;
+    if (!identity) return null;
+    try {
+      const res = await fetch(
+        `${apiBase}/website/contract?identity=${encodeURIComponent(identity)}&templateId=${encodeURIComponent(templateId || 'magicui-portfolio')}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const next = data && data.success && Array.isArray(data.contracts) ? data.contracts[0] : null;
+        if (next) {
+          setContract(next);
+          applyContractDefaults(next);
+          return next;
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to load website contract:', err);
+    }
+    return null;
+  }, [apiBase, session, applyContractDefaults]);
 
   const fetchConfig = sUseCallback(async () => {
     const token = getAuthToken();
@@ -201,6 +265,7 @@ function StudentWebsitePage({ session, studentProfile }) {
       if (res.ok) {
         const data = await res.json();
         if (data && data.config) {
+          configRef.current = data.config;
           setConfig(data.config);
           if (data.config.username) {
             setDesiredUsername(data.config.username);
@@ -211,18 +276,22 @@ function StudentWebsitePage({ session, studentProfile }) {
             if (Array.isArray(data.config.customization.visibleSections)) {
               setVisibleSections(data.config.customization.visibleSections);
             }
+            if (Array.isArray(data.config.customization.sectionOrder) && data.config.customization.sectionOrder.length) {
+              setSectionOrder(data.config.customization.sectionOrder);
+            }
           }
           if (data.config.activeRevisionId) setActiveRevisionId(data.config.activeRevisionId);
           if (data.config.activeRevisionNumber) setActiveRevisionNumber(data.config.activeRevisionNumber);
           return data.config;
         } else {
+          configRef.current = null;
           setConfig(null);
           // If no config, ensure desiredUsername is primed from user session
           const fallbackHandle = (
             session?.user?.username ||
             (session?.user?.name ? session.user.name.toLowerCase().replace(/[^a-z0-9_-]/g, '') : '') ||
             (session?.user?.email ? session.user.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '') : '') ||
-            'student'
+            (session?.user?.identity || 'user')
           );
           setDesiredUsername((prev) => prev || fallbackHandle);
           return null;
@@ -257,47 +326,6 @@ function StudentWebsitePage({ session, studentProfile }) {
     }
   }, [apiBase, getAuthToken]);
 
-  const fetchTemplateCatalog = sUseCallback(async () => {
-    try {
-      const res = await fetch(`${apiBase}/public/templates`, {
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.success && Array.isArray(data.templates) && data.templates.length > 0) {
-          // Map public templates into UI format
-          const mapped = data.templates.map((t) => {
-            const latestRel = t.releases && t.releases[0] ? t.releases[0] : { version: t.latestVersion || '1.0.0' };
-            return {
-              id: t.id,
-              version: latestRel.version,
-              name: t.name,
-              author: t.author?.name || 'OneVue Creator',
-              tagline: t.description || 'Verified personal portfolio template.',
-              tags: Array.isArray(t.tags) ? t.tags : ['Modern', 'Verified'],
-              supportedSections: latestRel.supportedSections || [],
-              framework: typeof latestRel.framework === 'string' && latestRel.framework
-                ? latestRel.framework
-                : null,
-              checksum: latestRel.artifact && latestRel.artifact.checksum
-                ? String(latestRel.artifact.checksum).slice(0, 16)
-                : null,
-              features: [
-                'Light, Dark, and System theme matching',
-                'Dynamic accent color tinting',
-                'Verified academic credentials & honors',
-                'Fast server-side rendering with immutable snapshots',
-              ],
-            };
-          });
-          setTemplateCatalog(mapped);
-        }
-      }
-    } catch (err) {
-      console.warn('Failed to fetch public template catalog:', err);
-    }
-  }, [apiBase]);
-
   const fetchPreview = sUseCallback(async () => {
     const token = getAuthToken();
     if (!token) return null;
@@ -329,42 +357,35 @@ function StudentWebsitePage({ session, studentProfile }) {
     let mounted = true;
     (async () => {
       setLoading(true);
-      await Promise.all([fetchConfig(), fetchHistory(), fetchTemplateCatalog()]);
+      const loadedConfig = await fetchConfig();
+      await Promise.all([
+        fetchHistory(),
+        fetchPreview(),
+        fetchContract(loadedConfig && loadedConfig.selectedTemplateId),
+      ]);
       if (mounted) setLoading(false);
     })();
     return () => {
       mounted = false;
     };
-  }, [fetchConfig, fetchHistory, fetchTemplateCatalog]);
+  }, [fetchConfig, fetchHistory, fetchPreview, fetchContract]);
+
+  /* Preview embeds the identity contract, so it covers a failed contract request. */
+  sUseEffect(() => {
+    if (!contract && previewData && previewData.contract) {
+      setContract(previewData.contract);
+      applyContractDefaults(previewData.contract);
+    }
+  }, [contract, previewData, applyContractDefaults]);
 
   /* Open Preview Handler: Opens in a dedicated separate page tab */
-  const handleOpenPreview = async () => {
-    setPreviewOpen(true);
-    await fetchPreview();
-  };
-
-  const handlePreviewSample = async (tmpl) => {
-    setSamplePreview({ id: tmpl.id, version: tmpl.version, name: tmpl.name, loading: true, html: null, error: null });
-    const token = getAuthToken();
-    if (!token) {
-      setSamplePreview((s) => ({ ...s, loading: false, error: 'Please sign in to preview templates.' }));
+  const handleOpenPreview = (templateId) => {
+    if (templateId) {
+      setPreviewTemplateId(templateId);
+      setPreviewOpen(true);
       return;
     }
-    try {
-      const query = `templateId=${encodeURIComponent(tmpl.id)}&templateVersion=${encodeURIComponent(tmpl.version)}`;
-      const res = await fetch(`${apiBase}/student/website/template-preview?${query}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      if (!res.ok) {
-        const detail = await res.json().catch(() => ({}));
-        throw new Error(detail.message || `Preview failed (${res.status})`);
-      }
-      const html = await res.text();
-      setSamplePreview({ id: tmpl.id, version: tmpl.version, name: tmpl.name, loading: false, html, error: null });
-    } catch (err) {
-      setSamplePreview({ id: tmpl.id, version: tmpl.version, name: tmpl.name, loading: false, html: null, error: err.message });
-    }
+    window.open(`/#${basePath}/website/preview`, '_blank');
   };
 
   /* ---------------- Claim / Initialize Username ---------------- */
@@ -390,12 +411,13 @@ function StudentWebsitePage({ session, studentProfile }) {
         },
         body: JSON.stringify({
           username: cleanUsername,
-          selectedTemplateId: 'magicui-portfolio',
-          selectedTemplateVersion: '1.0.0',
+          selectedTemplateId: (pendingTemplateRef.current && pendingTemplateRef.current.id) || (config && config.selectedTemplateId) || (activeTemplate && activeTemplate.id) || 'magicui-portfolio',
+          selectedTemplateVersion: (pendingTemplateRef.current && pendingTemplateRef.current.version) || (config && config.selectedTemplateVersion) || (activeTemplate && activeTemplate.version) || '1.0.0',
           customization: {
             themeMode,
             accentColor,
-            visibleSections,
+            visibleSections: sanitizeSectionIds(visibleSections),
+            sectionOrder: sanitizeSectionIds(sectionOrder),
           },
         }),
       });
@@ -405,11 +427,14 @@ function StudentWebsitePage({ session, studentProfile }) {
         return;
       }
       toast.push({ title: 'Portfolio handle claimed!', body: `@${cleanUsername} is registered to your account.`, tone: 'success' });
+      const claimedTemplate = pendingTemplateRef.current;
+      pendingTemplateRef.current = null;
       setClaimUsernameOpen(false);
       await fetchConfig();
       await fetchHistory();
+      if (claimedTemplate) await fetchContract(claimedTemplate.id);
     } catch (err) {
-      toast.push({ title: 'Network error', body: 'Could not connect to backend.', tone: 'error' });
+      toast.push({ title: 'Could not save', body: 'Please try again.', tone: 'error' });
     } finally {
       setClaimingUsername(false);
     }
@@ -423,8 +448,14 @@ function StudentWebsitePage({ session, studentProfile }) {
       return;
     }
 
+    if (!templates.some((template) => template.id === templateId)) {
+      toast.push({ title: 'Unsupported template', body: 'Only templates in the approved registry can be selected.', tone: 'error' });
+      return;
+    }
+
     if (!config?.username) {
-      const defaultName = (session?.user?.username || session?.user?.name || 'student')
+      pendingTemplateRef.current = { id: templateId, version: templateVersion };
+      const defaultName = (session?.user?.username || session?.user?.name || session?.user?.identity || 'user')
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '');
       setDesiredUsername(defaultName);
@@ -450,14 +481,13 @@ function StudentWebsitePage({ session, studentProfile }) {
         toast.push({ title: 'Selection failed', body: data.message || 'Could not save template selection.', tone: 'error' });
         return;
       }
-      const matched = templateCatalog.find((t) => t.id === templateId);
-      const templateName = matched?.name || templateId;
       toast.push({
         title: 'Template selected',
-        body: `${templateName} is now selected for your draft. Live site will update upon publication.`,
+        body: `${data.template?.name || 'The template'} is now selected for your draft. The live site updates upon publication.`,
         tone: 'success',
       });
       await fetchConfig();
+      await fetchContract(templateId);
     } catch (err) {
       toast.push({ title: 'Network error', body: 'Could not update template selection.', tone: 'error' });
     } finally {
@@ -474,7 +504,7 @@ function StudentWebsitePage({ session, studentProfile }) {
     }
 
     if (!config?.username) {
-      const defaultName = (session?.user?.username || session?.user?.name || 'student')
+      const defaultName = (session?.user?.username || session?.user?.name || session?.user?.identity || 'user')
         .toLowerCase()
         .replace(/[^a-z0-9_-]/g, '');
       setDesiredUsername(defaultName);
@@ -494,7 +524,8 @@ function StudentWebsitePage({ session, studentProfile }) {
           customization: {
             themeMode,
             accentColor,
-            visibleSections,
+            visibleSections: sanitizeSectionIds(visibleSections),
+            sectionOrder: sanitizeSectionIds(sectionOrder),
           },
         }),
       });
@@ -525,11 +556,13 @@ function StudentWebsitePage({ session, studentProfile }) {
     }
     setPublishing(true);
     try {
+      const isClaimingUsername = !config?.username;
       let activeUsername = config?.username;
+      let cleanHandle = '';
 
-      // 1. If username is not configured yet, claim it first
-      if (!activeUsername) {
-        const cleanHandle = String(desiredUsername || '').toLowerCase().trim();
+      // 1. Claim a handle first when the user has no website configuration yet.
+      if (isClaimingUsername) {
+        cleanHandle = String(desiredUsername || '').toLowerCase().trim();
         if (!cleanHandle || cleanHandle.length < 3) {
           toast.push({
             title: 'Handle required',
@@ -539,41 +572,51 @@ function StudentWebsitePage({ session, studentProfile }) {
           setPublishing(false);
           return;
         }
-
-        const configRes = await fetch(`${apiBase}/student/website/config`, {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            username: cleanHandle,
-            selectedTemplateId: 'magicui-portfolio',
-            selectedTemplateVersion: '1.0.0',
-            customization: {
-              themeMode,
-              accentColor,
-              visibleSections,
-            },
-          }),
-        });
-
-        const configData = await configRes.json();
-        if (!configRes.ok) {
-          toast.push({
-            title: 'Could not claim handle',
-            body: configData.message || 'Username may already be taken. Please pick another handle.',
-            tone: 'error',
-          });
-          setPublishing(false);
-          return;
-        }
-
-        activeUsername = configData.config?.username || cleanHandle;
-        setConfig(configData.config);
       }
 
-      // 2. Publish with claimed handle
+      // 2. Persist the latest customization before publishing. Publication must
+      // build from the exact configuration shown in the Customize tab, and a
+      // failed save must prevent publication.
+      const configRes = await fetch(`${apiBase}/student/website/config`, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...(isClaimingUsername
+            ? {
+                username: cleanHandle,
+                selectedTemplateId: config?.selectedTemplateId || 'magicui-portfolio',
+                selectedTemplateVersion: config?.selectedTemplateVersion || '1.0.0',
+              }
+            : {}),
+          customization: {
+            themeMode,
+            accentColor,
+            visibleSections: sanitizeSectionIds(visibleSections),
+            sectionOrder: sanitizeSectionIds(sectionOrder),
+          },
+        }),
+      });
+
+      const configData = await configRes.json();
+      if (!configRes.ok) {
+        toast.push({
+          title: isClaimingUsername ? 'Could not claim handle' : 'Could not save customization',
+          body: isClaimingUsername
+            ? configData.message || 'Username may already be taken. Please pick another handle.'
+            : configData.message || 'Fix the customization settings before publishing.',
+          tone: 'error',
+        });
+        setPublishing(false);
+        return;
+      }
+
+      activeUsername = configData.config?.username || activeUsername;
+      if (configData.config) setConfig(configData.config);
+
+      // 3. Publish using the configuration persisted above.
       const res = await fetch(`${apiBase}/student/website/publish`, {
         method: 'POST',
         headers: {
@@ -589,7 +632,7 @@ function StudentWebsitePage({ session, studentProfile }) {
       }
       toast.push({
         title: 'Website Published!',
-        body: `Revision #${data.revision?.revisionNumber || ''} is now active and live at onevue.me/p/${activeUsername}.`,
+        body: `Revision #${data.revision?.revisionNumber || ''} is now active and live at /#/${activeUsername}.`,
         tone: 'success',
       });
       setPublishModalOpen(false);
@@ -642,7 +685,7 @@ function StudentWebsitePage({ session, studentProfile }) {
 
   /* ---------------- State Model Derivation ---------------- */
   const username = config?.username;
-  const publicPortfolioUrl = username ? `${portfolioBase}/p/${username}` : null;
+  const publicPortfolioUrl = username ? `${window.location.origin}/#/${username}` : null;
   const isPublished = config?.status === 'published' && !!config?.activeRevisionId;
 
   // Determine if there are draft modifications newer than last published timestamp
@@ -654,27 +697,130 @@ function StudentWebsitePage({ session, studentProfile }) {
     return false;
   }, [isPublished, config?.publishedAt, config?.updatedAt, studentProfile?.updatedAt]);
 
-  const activeTemplate = sUseMemo(() => {
-    return (
-      templateCatalog.find((t) => t.id === config?.selectedTemplateId) ||
-      templateCatalog[0] ||
-      CANONICAL_TEMPLATES[0]
-    );
-  }, [templateCatalog, config?.selectedTemplateId]);
+  const activeTemplate = templates.find((template) => template.id === (config && config.selectedTemplateId))
+    || templates[0]
+    || CANONICAL_TEMPLATES[0];
+  const previewTemplate = templates.find((template) => template.id === previewTemplateId) || activeTemplate;
+
+  /* Identity, section catalog, and readiness all come from the authoritative
+     contract. Nothing below re-declares per-identity section lists. */
+  const identity = (previewData && previewData.identity) || (session && session.user && session.user.identity) || (contract && contract.identity) || '';
+  const contractData = (contract && contract.identity === identity)
+    ? contract
+    : (previewData && previewData.contract && previewData.contract.identity === identity ? previewData.contract : null);
+  const identityLabel = (contractData && contractData.label) || (identity ? identity.charAt(0).toUpperCase() + identity.slice(1) : 'Website');
+  const identityHeading = (contractData && contractData.heading) || `${identityLabel} Website`;
+  const identityDescription = (contractData && contractData.description) ||
+    `Manage the public website built from your saved ${identityLabel.toLowerCase()} identity, preview draft changes, and publish versioned revisions.`;
+  const identityPagePath = (contractData && contractData.identityPagePath) || `${basePath}/identity`;
+  const identityPageLabel = (contractData && contractData.identityPageLabel) || `${identityLabel} Identity`;
+  const readinessTitle = (contractData && contractData.readinessTitle) || `${identityLabel} content readiness`;
+
+  const templateSupportedSections = sUseMemo(() => {
+    if (!activeTemplate || !Array.isArray(activeTemplate.supportedSections)) return null;
+    return new Set(activeTemplate.supportedSections);
+  }, [activeTemplate]);
+
+  const sectionControls = sUseMemo(() => {
+    const sections = contractData && Array.isArray(contractData.sections) ? contractData.sections : [];
+    return sections.map((section) => ({
+      id: section.id,
+      label: section.label,
+      description: section.description,
+      rendererSection: section.rendererSection,
+      supported: templateSupportedSections ? templateSupportedSections.has(section.id) : section.supported !== false,
+      recordCustomFields: !!section.recordCustomFields,
+      sectionCustomFields: !!section.sectionCustomFields,
+    }));
+  }, [contractData, templateSupportedSections]);
+
+  const customizableSections = sUseMemo(() => sectionControls.filter((section) => section.supported), [sectionControls]);
+  const unsupportedSections = sUseMemo(() => sectionControls.filter((section) => !section.supported), [sectionControls]);
+  const allowedSectionIds = sUseMemo(() => customizableSections.map((section) => section.id), [customizableSections]);
+  const sectionLabelById = sUseMemo(() => {
+    const map = {};
+    sectionControls.forEach((section) => { map[section.id] = section.label; });
+    return map;
+  }, [sectionControls]);
+
+  /* Unknown or template-unsupported ids are dropped before persisting so the
+     backend never receives settings it will reject. If the contract is
+     unavailable the stored draft is passed through unchanged. */
+  const sanitizeSectionIds = sUseCallback((ids) => {
+    const source = Array.isArray(ids) ? ids : [];
+    if (!allowedSectionIds.length) return source.slice();
+    const next = [];
+    source.forEach((id) => {
+      if (allowedSectionIds.indexOf(id) !== -1 && next.indexOf(id) === -1) next.push(id);
+    });
+    return next;
+  }, [allowedSectionIds]);
+
+  const draftSummarySections = (previewData && previewData.summary && previewData.summary.draft && Array.isArray(previewData.summary.draft.sections))
+    ? previewData.summary.draft.sections
+    : [];
+  const activeSummarySections = (previewData && previewData.summary && previewData.summary.active && Array.isArray(previewData.summary.active.sections))
+    ? previewData.summary.active.sections
+    : [];
+  const draftSummaryById = sUseMemo(() => {
+    const map = {};
+    draftSummarySections.forEach((section) => { map[section.id] = section; });
+    return map;
+  }, [draftSummarySections]);
+  const activeSummaryById = sUseMemo(() => {
+    const map = {};
+    activeSummarySections.forEach((section) => { map[section.id] = section; });
+    return map;
+  }, [activeSummarySections]);
+  const liveRevisionNumber = (previewData && previewData.activeRevision && previewData.activeRevision.revisionNumber) || activeRevisionNumber;
+
+  const readinessSections = sUseMemo(() => sectionControls.map((section) => {
+    const draft = draftSummaryById[section.id];
+    const active = activeSummaryById[section.id];
+    return {
+      ...section,
+      summaryAvailable: !!draft,
+      savedCount: draft ? draft.savedCount : null,
+      countKind: draft ? draft.countKind : 'records',
+      saved: draft ? draft.saved : null,
+      enabled: visibleSections.indexOf(section.id) !== -1,
+      inActiveRevision: !!active && active.savedCount > 0,
+      liveOnPublishedPage: !!active && active.savedCount > 0 && active.enabled,
+    };
+  }), [sectionControls, draftSummaryById, activeSummaryById, visibleSections]);
+
+  const enabledSectionLabels = sUseMemo(
+    () => visibleSections.map((id) => sectionLabelById[id]).filter(Boolean),
+    [visibleSections, sectionLabelById]
+  );
+  const enabledMissingContent = sUseMemo(
+    () => readinessSections.filter((section) => section.enabled && section.saved === false),
+    [readinessSections]
+  );
+  const draftSummaryAvailable = !!(previewData && previewData.summary && previewData.summary.draft);
+  const activePublishedSectionCount = sUseMemo(
+    () => activeSummarySections.filter((section) => section.saved && section.enabled).length,
+    [activeSummarySections]
+  );
+  const publishSummarySections = sUseMemo(
+    () => draftSummarySections.filter((section) => section.saved || visibleSections.indexOf(section.id) !== -1),
+    [draftSummarySections, visibleSections]
+  );
+  const customizationDirty = sUseMemo(() => {
+    const saved = config && config.customization;
+    if (!saved) return false;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return (saved.themeMode || 'system') !== themeMode ||
+      (saved.accentColor || 'var(--accent-text)') !== accentColor ||
+      !same(Array.isArray(saved.visibleSections) ? saved.visibleSections : [], visibleSections) ||
+      !same(Array.isArray(saved.sectionOrder) ? saved.sectionOrder : [], sectionOrder);
+  }, [config, themeMode, accentColor, visibleSections, sectionOrder]);
 
   /* ---------------- Loading State ---------------- */
   if (loading) {
     return (
-      <div style={{ display: 'grid', gap: 24, maxWidth: 1040 }}>
-        <div>
-          <Skeleton w={140} h={16} />
-          <Skeleton w={320} h={36} style={{ margin: '8px 0 10px' }} />
-          <Skeleton w={480} h={16} />
-        </div>
-        <div className="glass" style={{ padding: 32, borderRadius: 24, display: 'grid', gap: 20 }}>
-          <Skeleton w="100%" h={120} />
-          <Skeleton w="100%" h={180} />
-        </div>
+      <div className="website-lattice-loading">
+        <LatticeLoader label="Loading your website" color="var(--text-1)" style={{ '--ll-color': 'var(--accent-text)' }} />
       </div>
     );
   }
@@ -684,14 +830,14 @@ function StudentWebsitePage({ session, studentProfile }) {
       {/* Page Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 12 }}>
-            PORTFOLIO MANAGEMENT
+          <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 12 }}>
+            {identityLabel.toUpperCase()} WEBSITE
           </span>
           <h1 className="h-card" style={{ fontSize: 32, margin: '4px 0 6px', letterSpacing: '-0.02em' }}>
-            My Website
+            {identityHeading}
           </h1>
           <p className="muted" style={{ fontSize: 15, margin: 0, maxWidth: 640 }}>
-            Manage your public developer & student portfolio website, preview draft changes with your saved identity, and publish versioned revisions.
+            {identityDescription}
           </p>
         </div>
 
@@ -736,7 +882,7 @@ function StudentWebsitePage({ session, studentProfile }) {
         ].map((tab) => {
           const active = subTab === tab.id;
           return (
-            <button
+            <window.SpecularButton
               key={tab.id}
               onClick={() => setSubTab(tab.id)}
               className="tab"
@@ -746,7 +892,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                 gap: 8,
                 padding: '8px 18px',
                 borderRadius: 12,
-                border: active ? '1px solid var(--accent)' : '1px solid transparent',
+                border: active ? '1px solid var(--line-hi)' : '1px solid transparent',
                 background: active ? 'color-mix(in oklab, var(--accent) 15%, transparent)' : 'transparent',
                 color: active ? 'var(--text-1)' : 'var(--text-2)',
                 fontSize: 14,
@@ -757,7 +903,7 @@ function StudentWebsitePage({ session, studentProfile }) {
             >
               {tab.icon}
               {tab.label}
-            </button>
+            </window.SpecularButton>
           );
         })}
       </div>
@@ -774,8 +920,8 @@ function StudentWebsitePage({ session, studentProfile }) {
               style={{
                 padding: '20px 24px',
                 borderRadius: 20,
-                border: '1.5px solid var(--accent)',
-                background: 'color-mix(in oklab, var(--accent) 8%, transparent)',
+                border: '1.5px solid var(--line-hi)',
+                background: 'color-mix(in oklab, var(--text-2) 8%, transparent)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
@@ -784,10 +930,10 @@ function StudentWebsitePage({ session, studentProfile }) {
               }}
             >
               <div>
-                <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>QUICK SETUP</span>
-                <h4 style={{ fontSize: 18, margin: '2px 0 4px', fontWeight: 600 }}>Choose your Public Portfolio Handle</h4>
+                <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>QUICK SETUP</span>
+                <h4 style={{ fontSize: 18, margin: '2px 0 4px', fontWeight: 600 }}>Choose your Public Website Handle</h4>
                 <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                  Claim your unique handle before publishing. Your website will be live at <code>onevue.me/p/{desiredUsername || 'yourname'}</code>.
+                  Claim your unique handle before publishing. Your website will be live at <code>/#/{desiredUsername || 'yourname'}</code>.
                 </p>
               </div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -831,15 +977,15 @@ function StudentWebsitePage({ session, studentProfile }) {
                       No Handle Claimed
                     </span>
                   ) : !isPublished ? (
-                    <span className="badge" style={{ background: 'color-mix(in oklab, #3b82f6 15%, transparent)', color: '#3b82f6', border: '1px solid #3b82f6' }}>
+                    <span className="badge" style={{ background: 'color-mix(in oklab, var(--text-2) 15%, transparent)', color: 'var(--accent-text)', border: '1px solid var(--accent-text)' }}>
                       Draft / Not Published
                     </span>
                   ) : hasChangesAwaitingPublication ? (
-                    <span className="badge" style={{ background: 'color-mix(in oklab, #f59e0b 15%, transparent)', color: '#f59e0b', border: '1px solid #f59e0b' }}>
+                    <span className="badge" style={{ background: 'color-mix(in oklab, var(--text-1) 15%, transparent)', color: 'var(--text-1)', border: '1px solid var(--text-1)' }}>
                       <WebsiteIcons.alert style={{ marginRight: 4 }} /> Changes Awaiting Publication
                     </span>
                   ) : (
-                    <span className="badge badge-verified" style={{ border: '1px solid var(--accent)' }}>
+                    <span className="badge badge-primary" style={{ border: '1px solid var(--line-hi)' }}>
                       <WebsiteIcons.check style={{ marginRight: 4 }} /> Published & Active
                     </span>
                   )}
@@ -847,11 +993,11 @@ function StudentWebsitePage({ session, studentProfile }) {
 
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
                   <h3 style={{ fontSize: 22, margin: 0, fontWeight: 600 }}>
-                    {username ? `onevue.me/p/${username}` : 'No Public Handle Set'}
+                    {username ? `/#/${username}` : 'No Public Handle Set'}
                   </h3>
-                  {isPublished && activeRevisionNumber && (
+                  {isPublished && liveRevisionNumber && (
                     <span className="mono" style={{ fontSize: 13, color: 'var(--text-2)' }}>
-                      (Revision #{activeRevisionNumber})
+                      (Revision #{liveRevisionNumber})
                     </span>
                   )}
                 </div>
@@ -861,9 +1007,15 @@ function StudentWebsitePage({ session, studentProfile }) {
                     Last published: {new Date(config.publishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
                   </span>
                 )}
+                {isPublished && liveRevisionNumber && draftSummaryAvailable && (
+                  <span className="muted" style={{ fontSize: 13, display: 'block', marginTop: 4 }}>
+                    Revision #{liveRevisionNumber} serves {activePublishedSectionCount} section{activePublishedSectionCount === 1 ? '' : 's'} with published content.
+                    Draft readiness below is not live until you republish.
+                  </span>
+                )}
                 {!isPublished && username && (
                   <span className="muted" style={{ fontSize: 13, display: 'block', marginTop: 4 }}>
-                    Your public portfolio is configured as a draft. Click Publish below to make it live.
+                    Your public website is configured as a draft. Click Publish below to make it live.
                   </span>
                 )}
               </div>
@@ -897,7 +1049,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                     size="sm"
                     variant="glass"
                     onClick={() => {
-                      const defaultName = (session?.user?.username || session?.user?.name || 'student')
+                      const defaultName = (session?.user?.username || session?.user?.name || session?.user?.identity || 'user')
                         .toLowerCase()
                         .replace(/[^a-z0-9_-]/g, '');
                       setDesiredUsername(defaultName);
@@ -929,21 +1081,28 @@ function StudentWebsitePage({ session, studentProfile }) {
               </div>
 
               <div style={{ padding: '14px 18px', borderRadius: 16, background: 'color-mix(in oklab, var(--bg-0) 40%, transparent)', border: '1px solid var(--line)' }}>
-                <span className="field-hint" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>THEME & ACCENT</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ width: 14, height: 14, borderRadius: '50%', background: accentColor, border: '1px solid rgba(255,255,255,0.4)' }} />
-                  <strong style={{ fontSize: 14, textTransform: 'capitalize' }}>{themeMode} Mode</strong>
-                  <span className="mono muted" style={{ fontSize: 12 }}>({accentColor})</span>
-                </div>
+                <span className="field-hint" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>PUBLICLY ENABLED SECTIONS</span>
+                <strong style={{ fontSize: 15, display: 'block', color: 'var(--text-1)' }}>
+                  {sectionControls.length ? `${enabledSectionLabels.length} of ${sectionControls.length} enabled` : 'Section contract unavailable'}
+                </strong>
+                <span className="muted" style={{ fontSize: 12 }}>
+                  {enabledSectionLabels.length
+                    ? `${enabledSectionLabels.slice(0, 3).join(', ')}${enabledSectionLabels.length > 3 ? '…' : ''}`
+                    : 'No sections are enabled for public display.'}
+                </span>
               </div>
 
               <div style={{ padding: '14px 18px', borderRadius: 16, background: 'color-mix(in oklab, var(--bg-0) 40%, transparent)', border: '1px solid var(--line)' }}>
-                <span className="field-hint" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>VISIBLE SECTIONS</span>
+                <span className="field-hint" style={{ fontSize: 12, display: 'block', marginBottom: 4 }}>TEMPLATE COMPATIBILITY</span>
                 <strong style={{ fontSize: 15, display: 'block', color: 'var(--text-1)' }}>
-                  {visibleSections.length} of 7 Enabled
+                  {sectionControls.length
+                    ? `${customizableSections.length} of ${sectionControls.length} sections supported`
+                    : 'Not available'}
                 </strong>
                 <span className="muted" style={{ fontSize: 12 }}>
-                  {visibleSections.slice(0, 3).join(', ')}...
+                  {unsupportedSections.length
+                    ? `Not rendered by ${activeTemplate.name}: ${unsupportedSections.map((section) => section.label).join(', ')}`
+                    : `All sections for your ${identityLabel.toLowerCase()} identity fit this template.`}
                 </span>
               </div>
             </div>
@@ -962,10 +1121,10 @@ function StudentWebsitePage({ session, studentProfile }) {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 14 }}>
               <div>
-                <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>ACTIVE DESIGN SYSTEM</span>
+                <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>ACTIVE DESIGN SYSTEM</span>
                 <h3 style={{ fontSize: 20, margin: '4px 0 6px' }}>Current Template: {activeTemplate.name}</h3>
                 <p className="muted" style={{ fontSize: 14, margin: 0, maxWidth: 560 }}>
-                  {activeTemplate.tagline}
+                  {activeTemplate.description || activeTemplate.tagline}
                 </p>
               </div>
 
@@ -997,7 +1156,11 @@ function StudentWebsitePage({ session, studentProfile }) {
 
             {/* Template Features Pills */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {activeTemplate.features.map((feat, idx) => (
+              {(activeTemplate.features || [
+                activeTemplate.presentation && activeTemplate.presentation.sectionVisibility ? "Section visibility" : "",
+                activeTemplate.presentation && activeTemplate.presentation.sectionOrder ? "Section order" : "",
+                activeTemplate.media && activeTemplate.media.images ? "Single images" : "",
+              ].filter(Boolean)).map((feat, idx) => (
                 <span
                   key={idx}
                   style={{
@@ -1028,118 +1191,149 @@ function StudentWebsitePage({ session, studentProfile }) {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <div>
-                <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>PORTFOLIO DATA STATUS</span>
-                <h3 style={{ fontSize: 18, margin: '4px 0 2px' }}>Identity Sections & Content Breakdown</h3>
+                <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>IDENTITY DATA STATUS</span>
+                <h3 style={{ fontSize: 18, margin: '4px 0 2px' }}>{readinessTitle}</h3>
                 <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                  Your public website strictly displays genuine data saved in your profile. Empty sections are omitted cleanly to keep your site polished.
+                  Saved records from your {identityLabel.toLowerCase()} identity. A section appears publicly only when it has saved content, is enabled here, and is supported by the selected template.
                 </p>
               </div>
               <Button
                 size="sm"
                 variant="glass"
-                onClick={() => navigate('/app/student/identity')}
+                onClick={() => navigate(identityPagePath)}
               >
-                Edit Student Identity →
+                Edit {identityPageLabel} →
               </Button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-              {[
-                {
-                  label: 'Education',
-                  count: (studentProfile?.education || []).length,
-                  unit: 'record(s)',
-                  status: (studentProfile?.education || []).length > 0 ? 'Live on site' : 'Hidden (0 saved)',
-                  isLive: (studentProfile?.education || []).length > 0,
-                  icon: '🎓',
-                },
-                {
-                  label: 'Projects',
-                  count: (studentProfile?.projects || []).length,
-                  unit: 'project(s)',
-                  status: (studentProfile?.projects || []).length > 0 ? 'Live on site' : 'Hidden (0 saved)',
-                  isLive: (studentProfile?.projects || []).length > 0,
-                  icon: '💻',
-                },
-                {
-                  label: 'Skills',
-                  count: (studentProfile?.skills || []).length,
-                  unit: 'skill(s)',
-                  status: (studentProfile?.skills || []).length > 0 ? 'Live on site' : 'Hidden (0 saved)',
-                  isLive: (studentProfile?.skills || []).length > 0,
-                  icon: '⚡',
-                },
-                {
-                  label: 'Bio / About',
-                  count: studentProfile?.bio?.trim() ? 1 : 0,
-                  unit: studentProfile?.bio?.trim() ? 'written' : 'empty',
-                  status: studentProfile?.bio?.trim() ? 'Live on site' : 'Hidden (empty)',
-                  isLive: !!studentProfile?.bio?.trim(),
-                  icon: '📝',
-                },
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  style={{
-                    padding: '12px 16px',
-                    borderRadius: 14,
-                    background: item.isLive
-                      ? 'color-mix(in oklab, var(--accent) 8%, transparent)'
-                      : 'color-mix(in oklab, var(--bg-0) 40%, transparent)',
-                    border: item.isLive ? '1px solid var(--accent)' : '1px solid var(--line)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 20 }}>{item.icon}</span>
-                    <div>
-                      <strong style={{ fontSize: 14, display: 'block' }}>{item.label}</strong>
-                      <span className="muted" style={{ fontSize: 12 }}>
-                        {item.count} {item.unit}
+            {sectionControls.length === 0 ? (
+              <EmptyState
+                title="Section contract unavailable"
+                body="The website section contract could not be loaded. Reload the page before changing visibility or publishing."
+              />
+            ) : (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                  {readinessSections.map((item) => {
+                    const countLabel = item.savedCount === null
+                      ? 'Readiness not loaded'
+                      : item.countKind === 'fields'
+                        ? `${item.savedCount} saved field${item.savedCount === 1 ? '' : 's'}`
+                        : `${item.savedCount} saved record${item.savedCount === 1 ? '' : 's'}`;
+                    const badges = [];
+                    if (item.saved !== null) {
+                      badges.push({ label: item.saved ? 'Saved' : 'Empty', tone: item.saved ? 'ok' : 'muted' });
+                    }
+                    badges.push({ label: item.enabled ? 'Enabled for public' : 'Hidden', tone: item.enabled ? 'ok' : 'muted' });
+                    badges.push({ label: item.supported ? 'Template-ready' : 'Not supported by template', tone: item.supported ? 'ok' : 'warn' });
+                    if (isPublished) {
+                      badges.push({
+                        label: item.liveOnPublishedPage
+                          ? `Live in revision #${liveRevisionNumber}`
+                          : item.inActiveRevision
+                            ? `In revision #${liveRevisionNumber}, hidden`
+                            : 'Not in live revision',
+                        tone: item.liveOnPublishedPage ? 'ok' : 'muted',
+                      });
+                    } else {
+                      badges.push({ label: 'No live revision', tone: 'muted' });
+                    }
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: '12px 16px',
+                          borderRadius: 14,
+                          background: item.liveOnPublishedPage
+                            ? 'color-mix(in oklab, var(--text-2) 8%, transparent)'
+                            : 'color-mix(in oklab, var(--bg-0) 40%, transparent)',
+                          border: item.liveOnPublishedPage ? '1px solid var(--line-hi)' : '1px solid var(--line)',
+                          display: 'grid',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+                          <strong style={{ fontSize: 14 }}>{item.label}</strong>
+                          <span className="mono muted" style={{ fontSize: 11 }}>{countLabel}</span>
+                        </div>
+                        {item.description ? (
+                          <span className="muted" style={{ fontSize: 12 }}>{item.description}</span>
+                        ) : null}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {badges.map((badge, index) => (
+                            <span
+                              key={index}
+                              className={badge.tone === 'ok' ? 'badge badge-primary' : 'badge'}
+                              style={{
+                                fontSize: 10,
+                                ...(badge.tone === 'warn'
+                                  ? { color: 'var(--text-1)', border: '1px solid rgba(245, 158, 11, 0.4)' }
+                                  : {}),
+                              }}
+                            >
+                              {badge.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {enabledMissingContent.length > 0 && (
+                  <div
+                    style={{
+                      padding: '12px 16px',
+                      borderRadius: 14,
+                      background: 'color-mix(in oklab, var(--text-1) 12%, transparent)',
+                      border: '1px solid rgba(245, 158, 11, 0.3)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: 13,
+                      flexWrap: 'wrap',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ fontSize: 18 }}>💡</span>
+                      <span>
+                        <strong>{enabledMissingContent.map((section) => section.label).join(', ')}</strong>
+                        {enabledMissingContent.length === 1 ? ' is' : ' are'} enabled but {enabledMissingContent.length === 1 ? 'has' : 'have'} no saved content, so {enabledMissingContent.length === 1 ? 'it is' : 'they are'} omitted from the published page. Add content in your {identityPageLabel}.
                       </span>
                     </div>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      onClick={() => navigate(identityPagePath)}
+                    >
+                      Edit {identityPageLabel} →
+                    </Button>
                   </div>
-                  <span
-                    className={item.isLive ? 'badge badge-verified' : 'badge'}
-                    style={{ fontSize: 11 }}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              ))}
-            </div>
+                )}
 
-            {((studentProfile?.projects || []).length === 0 || (studentProfile?.skills || []).length === 0) && (
-              <div
-                style={{
-                  padding: '12px 16px',
-                  borderRadius: 14,
-                  background: 'color-mix(in oklab, #f59e0b 12%, transparent)',
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: 13,
-                  flexWrap: 'wrap',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 18 }}>💡</span>
-                  <span>
-                    <strong>Want Projects & Skills to appear on your portfolio?</strong> Add them in your <strong>Student Identity</strong> tab, then return here and click <strong>Republish Changes</strong>.
-                  </span>
-                </div>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => navigate('/app/student/identity')}
-                >
-                  Add Projects & Skills →
-                </Button>
-              </div>
+                {unsupportedSections.length > 0 && (
+                  <div
+                    style={{
+                      padding: '12px 16px',
+                      borderRadius: 14,
+                      background: 'color-mix(in oklab, var(--bg-0) 40%, transparent)',
+                      border: '1px solid var(--line)',
+                      fontSize: 13,
+                      color: 'var(--text-2)',
+                    }}
+                  >
+                    <strong style={{ color: 'var(--text-1)' }}>Not rendered by {activeTemplate.name}:</strong>{' '}
+                    {unsupportedSections.map((section) => section.label).join(', ')}. This content stays saved on your identity; it is not deleted.
+                  </div>
+                )}
+
+                {!draftSummaryAvailable && (
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    Readiness counts appear once your saved identity data loads. Counts are never inferred from the template.
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -1153,12 +1347,12 @@ function StudentWebsitePage({ session, studentProfile }) {
           <div>
             <h3 style={{ fontSize: 22, margin: '0 0 6px' }}>Template Gallery</h3>
             <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              Choose the visual presentation for your public student portfolio. Switching templates retains all your saved profile data and draft settings.
+              Choose a visual direction for your portfolio. Every template uses the same saved identity content and adapts to mobile screens.
             </p>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24 }}>
-            {templateCatalog.map((tmpl) => {
+            {templates.map((tmpl) => {
               const isSelected = config?.selectedTemplateId === tmpl.id;
               const isCurrentlyPublished = isPublished && history.some((h) => h.isActive && h.templateId === tmpl.id);
 
@@ -1169,66 +1363,13 @@ function StudentWebsitePage({ session, studentProfile }) {
                   style={{
                     borderRadius: 24,
                     overflow: 'hidden',
-                    border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
+                    border: isSelected ? '2px solid var(--line-hi)' : '1px solid var(--line)',
                     display: 'flex',
                     flexDirection: 'column',
                     transition: 'border-color .2s ease',
                   }}
                 >
-                  {/* Representative Visual Mockup Preview */}
-                  <div
-                    style={{
-                      height: 200,
-                      background: 'linear-gradient(135deg, #090d16 0%, #151e32 100%)',
-                      padding: 20,
-                      position: 'relative',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      borderBottom: '1px solid var(--line)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="mono" style={{ fontSize: 11, color: '#3b82f6', background: 'rgba(59,130,246,0.15)', padding: '3px 8px', borderRadius: 6 }}>
-                        NEXT.JS SSR
-                      </span>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        {isSelected && (
-                          <span className="badge badge-verified" style={{ fontSize: 11, padding: '2px 8px', height: 22 }}>
-                            Selected
-                          </span>
-                        )}
-                        {isCurrentlyPublished && (
-                          <span className="badge" style={{ fontSize: 11, padding: '2px 8px', height: 22, background: 'rgba(16,185,129,0.2)', color: '#10b981', border: '1px solid #10b981' }}>
-                            Live on Site
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Miniature UI Card Mockup */}
-                    <div
-                      style={{
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        borderRadius: 14,
-                        padding: 12,
-                        backdropFilter: 'blur(8px)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                        <div style={{ width: 28, height: 28, borderRadius: '50%', background: accentColor }} />
-                        <div>
-                          <div style={{ width: 80, height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.7)', marginBottom: 4 }} />
-                          <div style={{ width: 120, height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.3)' }} />
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <div style={{ flex: 1, height: 24, borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
-                        <div style={{ flex: 1, height: 24, borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
-                      </div>
-                    </div>
-                  </div>
+                  <TemplateGalleryPreview template={tmpl} accentColor={accentColor} selected={isSelected} published={isCurrentlyPublished} />
 
                   {/* Template Meta & Info */}
                   <div style={{ padding: 24, display: 'grid', gap: 16, flex: 1 }}>
@@ -1240,10 +1381,6 @@ function StudentWebsitePage({ session, studentProfile }) {
                       <p className="muted" style={{ fontSize: 13, margin: 0, lineHeight: 1.5 }}>
                         {tmpl.description || tmpl.tagline}
                       </p>
-                      <div style={{ display: 'flex', gap: 10, marginTop: 8, fontSize: 12 }} className="muted">
-                        <span className="mono">framework: {tmpl.framework || 'not declared'}</span>
-                        {tmpl.checksum ? <span className="mono">sha {tmpl.checksum}…</span> : null}
-                      </div>
                     </div>
 
                     {/* Supported Sections Pills */}
@@ -1268,6 +1405,11 @@ function StudentWebsitePage({ session, studentProfile }) {
                         ))}
                       </div>
                     </div>
+                    {Array.isArray(tmpl.limits) && tmpl.limits.length > 0 ? (
+                      <ul className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: 12, display: 'grid', gap: 4 }}>
+                        {tmpl.limits.map((limit) => <li key={limit}>{limit}</li>)}
+                      </ul>
+                    ) : null}
 
                     {/* Action Bar */}
                     <div style={{ display: 'flex', gap: 10, marginTop: 'auto', paddingTop: 12, borderTop: '1px solid var(--line)' }}>
@@ -1276,9 +1418,9 @@ function StudentWebsitePage({ session, studentProfile }) {
                         variant="glass"
                         block
                         icon={<WebsiteIcons.preview />}
-                        onClick={() => handlePreviewSample(tmpl)}
+                        onClick={() => handleOpenPreview(tmpl.id)}
                       >
-                        Preview Sample
+                        Preview
                       </Button>
                       <Button
                         size="sm"
@@ -1296,6 +1438,12 @@ function StudentWebsitePage({ session, studentProfile }) {
             })}
           </div>
 
+          {templates.length === 0 ? (
+            <div className="glass" style={{ padding: 20, borderRadius: 18, border: '1px solid var(--line)', fontSize: 13, color: 'var(--text-2)' }}>
+              No approved templates are available. The template registry could not be reached, so no template is being advertised.
+            </div>
+          ) : null}
+
           <div
             className="glass"
             style={{
@@ -1306,7 +1454,7 @@ function StudentWebsitePage({ session, studentProfile }) {
               color: 'var(--text-2)',
             }}
           >
-            <strong style={{ color: 'var(--text-1)' }}>Registry Notice:</strong> Additional official templates (Academic CV, Minimalist Writer, and Engineering Lab) will be integrated in future phases through the approved backend template registry.
+            <strong style={{ color: 'var(--text-1)' }}>Template notice:</strong> Only templates supported by this frontend are listed. Changing templates keeps content that the current adapter cannot render; it is never deleted.
           </div>
         </div>
       )}
@@ -1317,9 +1465,9 @@ function StudentWebsitePage({ session, studentProfile }) {
       {subTab === 'customize' && (
         <div style={{ display: 'grid', gap: 24 }}>
           <div>
-            <h3 style={{ fontSize: 22, margin: '0 0 6px' }}>Customize Portfolio Appearance</h3>
-            <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              Tailor the theme, accent colors, and visible sections for your portfolio. Changes save to your draft immediately and will go live upon explicit publication.
+            <h3 style={{ fontSize: 22, margin: '0 0 6px' }}>Customize Website Sections</h3>
+              <p className="muted" style={{ fontSize: 14, margin: 0 }}>
+              Choose which {identityLabel.toLowerCase()} sections appear and the order they use. Only sections supported by {activeTemplate.name} are listed. These choices stay in the draft until you publish.
             </p>
           </div>
 
@@ -1333,198 +1481,88 @@ function StudentWebsitePage({ session, studentProfile }) {
               gap: 28,
             }}
           >
-            {/* 1. Theme Mode Switcher */}
+            {/* Visible Sections Checklist */}
             <div>
-              <label className="field-label" style={{ fontSize: 14, marginBottom: 8, display: 'block' }}>
-                Theme Mode
-              </label>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {[
-                  { id: 'system', label: 'System (Auto)', hint: 'Adapts to visitor system preference' },
-                  { id: 'light', label: 'Light', hint: 'Crisp light mode palette' },
-                  { id: 'dark', label: 'Dark', hint: 'Sleek dark mode palette' },
-                ].map((m) => {
-                  const sel = themeMode === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setThemeMode(m.id)}
-                      className={'tab ' + (sel ? 'is-active' : '')}
-                      style={{
-                        padding: '10px 20px',
-                        borderRadius: 14,
-                        border: sel ? '1.5px solid var(--accent)' : '1px solid var(--line)',
-                        background: sel ? 'color-mix(in oklab, var(--accent) 15%, transparent)' : 'transparent',
-                        color: sel ? 'var(--text-1)' : 'var(--text-2)',
-                        cursor: 'pointer',
-                        fontSize: 14,
-                        fontWeight: sel ? 600 : 500,
-                        textAlign: 'left',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        {sel && <WebsiteIcons.check style={{ color: 'var(--accent)' }} />}
-                        <span>{m.label}</span>
-                      </div>
-                      <span className="muted" style={{ fontSize: 11, display: 'block', marginTop: 3 }}>
-                        {m.hint}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 2. Accent Color Palette & Custom Hex */}
-            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-              <label className="field-label" style={{ fontSize: 14, marginBottom: 8, display: 'block' }}>
-                Accent Color
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
-                {[
-                  { name: 'Sapphire', hex: '#3b82f6' },
-                  { name: 'Emerald', hex: '#10b981' },
-                  { name: 'Amethyst', hex: '#8b5cf6' },
-                  { name: 'Amber', hex: '#f59e0b' },
-                  { name: 'Rose', hex: '#ec4899' },
-                  { name: 'Slate', hex: '#475569' },
-                ].map((sw) => {
-                  const sel = accentColor.toLowerCase() === sw.hex.toLowerCase();
-                  return (
-                    <button
-                      key={sw.hex}
-                      type="button"
-                      title={sw.name}
-                      onClick={() => setAccentColor(sw.hex)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        padding: '6px 14px',
-                        borderRadius: 999,
-                        border: sel ? '2px solid var(--text-1)' : '1px solid var(--line)',
-                        background: sel ? 'color-mix(in oklab, var(--text-1) 10%, transparent)' : 'transparent',
-                        cursor: 'pointer',
-                        color: 'var(--text-1)',
-                        fontSize: 13,
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 14,
-                          height: 14,
-                          borderRadius: '50%',
-                          background: sw.hex,
-                          display: 'inline-block',
-                          boxShadow: sel ? '0 0 0 2px var(--accent)' : 'none',
-                        }}
-                      />
-                      {sw.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Custom Hex Color Picker Input */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, maxWidth: 300 }}>
-                <input
-                  type="color"
-                  value={accentColor.startsWith('#') && accentColor.length === 7 ? accentColor : '#3b82f6'}
-                  onChange={(e) => setAccentColor(e.target.value)}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    padding: 0,
-                    borderRadius: 12,
-                    border: '1px solid var(--line)',
-                    cursor: 'pointer',
-                    background: 'transparent',
-                  }}
-                />
-                <Input
-                  label=""
-                  value={accentColor}
-                  placeholder="#3b82f6"
-                  onChange={(e) => setAccentColor(e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* 3. Visible Sections Checklist */}
-            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
               <div style={{ marginBottom: 12 }}>
                 <label className="field-label" style={{ fontSize: 14, margin: 0, display: 'block' }}>
-                  Visible Portfolio Sections
+                  Publicly Enabled Sections
                 </label>
                 <span className="muted" style={{ fontSize: 13 }}>
-                  Select which sections appear on your public website.
+                  {customizableSections.length
+                    ? `${customizableSections.length} sections from your ${identityLabel.toLowerCase()} identity can be enabled here.`
+                    : 'No sections for this identity are supported by the selected template.'}
                 </span>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
-                {[
-                  { id: 'about', label: 'About & Bio', desc: 'Summary, headline, location, and social links' },
-                  { id: 'education', label: 'Education', desc: 'Degrees, universities, honors, and GPA' },
-                  { id: 'projects', label: 'Projects Showcase', desc: 'Featured applications, source links, and tech tags' },
-                  { id: 'skills', label: 'Skills & Competencies', desc: 'Technical skills, tools, and languages' },
-                  { id: 'work', label: 'Work Experience', desc: 'Internships, research roles, and employment' },
-                  { id: 'achievements', label: 'Achievements & Awards', desc: 'Certificates, hackathon wins, and honors' },
-                  { id: 'contact', label: 'Contact Information', desc: 'Direct email and contact reach-outs' },
-                ].map((sec) => {
-                  const checked = visibleSections.includes(sec.id);
-                  return (
-                    <label
-                      key={sec.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: 12,
-                        padding: 14,
-                        borderRadius: 16,
-                        border: checked ? '1px solid var(--accent)' : '1px solid var(--line)',
-                        background: checked ? 'color-mix(in oklab, var(--accent) 6%, transparent)' : 'transparent',
-                        cursor: 'pointer',
-                        userSelect: 'none',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setVisibleSections([...visibleSections, sec.id]);
-                          } else {
-                            setVisibleSections(visibleSections.filter((s) => s !== sec.id));
-                          }
-                        }}
-                        style={{ marginTop: 3, cursor: 'pointer', accentColor: 'var(--accent)' }}
-                      />
-                      <div>
-                        <strong style={{ fontSize: 14, display: 'block', color: 'var(--text-1)' }}>
-                          {sec.label}
-                        </strong>
-                        <span className="muted" style={{ fontSize: 12, lineHeight: 1.4, display: 'block' }}>
-                          {sec.desc}
-                        </span>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
+              {customizableSections.length ? (
+                <EditorSectionVisibility
+                  sections={customizableSections}
+                  selected={visibleSections}
+                  onChange={setVisibleSections}
+                />
+              ) : (
+                <EmptyState
+                  title="No compatible sections"
+                  body="The selected template does not render any sections for this identity. Choose another registered template or review the template limits below."
+                />
+              )}
             </div>
 
+            {activeTemplate && activeTemplate.presentation && activeTemplate.presentation.sectionOrder && customizableSections.length ? (
+              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+                <label className="field-label" style={{ fontSize: 14, margin: '0 0 8px', display: 'block' }}>
+                  Section order
+                </label>
+                <p className="muted" style={{ fontSize: 12, margin: '0 0 12px' }}>
+                  Reorder the sections available to your identity and this template. Entry order inside each section is saved on the profile.
+                </p>
+                <EditorSectionOrder
+                  sections={customizableSections}
+                  order={sectionOrder}
+                  disabled={savingCustomization}
+                  onChange={setSectionOrder}
+                />
+              </div>
+            ) : null}
+
+            {unsupportedSections.length > 0 && (
+              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+                <p className="field-label" style={{ marginTop: 0 }}>Not supported by {activeTemplate.name}</p>
+                <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
+                  These sections are not offered or published by the current template. Their saved content stays on your identity and returns when a compatible template is selected.
+                </p>
+                <ul className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                  {unsupportedSections.map((section) => <li key={section.id}>{section.label}</li>)}
+                </ul>
+              </div>
+            )}
+
+            {activeTemplate && Array.isArray(activeTemplate.limits) && activeTemplate.limits.length > 0 ? (
+              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+                <p className="field-label" style={{ marginTop: 0 }}>Template limits</p>
+                <ul className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                  {activeTemplate.limits.map((limit) => <li key={limit}>{limit}</li>)}
+                </ul>
+              </div>
+            ) : null}
+
             {/* Save Customization Buttons */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, borderTop: '1px solid var(--line)', paddingTop: 20 }}>
+              {customizationDirty && (
+                <span className="badge" style={{ fontSize: 11, color: 'var(--text-1)', border: '1px solid rgba(245, 158, 11, 0.4)' }}>
+                  Unsaved draft changes
+                </span>
+              )}
               <Button
                 variant="glass"
                 onClick={() => {
-                  setThemeMode(config?.customization?.themeMode || 'system');
-                  setAccentColor(config?.customization?.accentColor || '#3b82f6');
-                  setVisibleSections(config?.customization?.visibleSections || ['about', 'education', 'projects', 'skills', 'work', 'achievements', 'contact']);
+                  setThemeMode('system');
+                  setAccentColor('var(--accent-text)');
+                  setVisibleSections((contractData && contractData.defaultSections ? contractData.defaultSections.visible : []).filter((id) => allowedSectionIds.indexOf(id) !== -1));
+                  setSectionOrder((contractData && contractData.defaultSections ? contractData.defaultSections.order : []).filter((id) => allowedSectionIds.indexOf(id) !== -1));
                 }}
               >
-                Reset
+                Reset to defaults
               </Button>
               <Button
                 variant="primary"
@@ -1556,12 +1594,12 @@ function StudentWebsitePage({ session, studentProfile }) {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
               <div>
-                <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 12 }}>
+                <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 12 }}>
                   IMMUTABLE REVISION CONTROL
                 </span>
-                <h3 style={{ fontSize: 22, margin: '4px 0 6px' }}>Publish Your Portfolio</h3>
+                <h3 style={{ fontSize: 22, margin: '4px 0 6px' }}>Publish Your {identityLabel} Website</h3>
                 <p className="muted" style={{ fontSize: 14, margin: 0, maxWidth: 580 }}>
-                  Publishing takes an authenticated, immutable snapshot of your saved profile data and website settings. The snapshot is permanently recorded and immediately served to visitors at your public URL.
+                  Publishing takes an authenticated, immutable snapshot of your saved {identityLabel.toLowerCase()} identity data and website settings. Draft changes that were never saved are not included. The snapshot is permanently recorded and immediately served to visitors at your public URL.
                 </p>
               </div>
 
@@ -1595,14 +1633,22 @@ function StudentWebsitePage({ session, studentProfile }) {
               </div>
               <div>
                 <span className="field-hint" style={{ fontSize: 11 }}>TARGET PUBLIC URL</span>
-                <span className="mono" style={{ fontSize: 12, color: 'var(--accent)', display: 'block' }}>
-                  {username ? `onevue.me/p/${username}` : 'Pending handle setup'}
+                <span className="mono" style={{ fontSize: 12, color: 'var(--accent-text)', display: 'block' }}>
+                  {username ? `/#/${username}` : 'Pending handle setup'}
                 </span>
               </div>
               <div>
-                <span className="field-hint" style={{ fontSize: 11 }}>CURRENT REVISION</span>
+                <span className="field-hint" style={{ fontSize: 11 }}>ACTIVE LIVE REVISION</span>
                 <span className="mono" style={{ fontSize: 13, fontWeight: 600, display: 'block', color: 'var(--text-1)' }}>
-                  {activeRevisionNumber ? `Revision #${activeRevisionNumber}` : 'Unpublished (Draft)'}
+                  {liveRevisionNumber ? `Revision #${liveRevisionNumber} · ${activePublishedSectionCount} published section${activePublishedSectionCount === 1 ? '' : 's'}` : 'Unpublished (Draft)'}
+                </span>
+              </div>
+              <div>
+                <span className="field-hint" style={{ fontSize: 11 }}>DRAFT READINESS</span>
+                <span style={{ fontSize: 12, color: 'var(--text-2)', display: 'block' }}>
+                  {draftSummaryAvailable
+                    ? `${readinessSections.filter((section) => section.saved && section.enabled && section.supported).length} of ${visibleSections.length} enabled sections have saved content`
+                    : 'Saved content summary not loaded'}
                 </span>
               </div>
               <div>
@@ -1628,8 +1674,13 @@ function StudentWebsitePage({ session, studentProfile }) {
             <div>
               <h3 style={{ fontSize: 20, margin: '0 0 4px' }}>Publication Revision History</h3>
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-                Every publication creates a versioned, immutable snapshot in MongoDB. You can roll back to any prior revision instantly.
+                Every publication creates a versioned snapshot saved in this browser. You can roll back to any prior revision instantly.
               </p>
+              {liveRevisionNumber && draftSummaryAvailable && (
+                <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>
+                  Revision #{liveRevisionNumber} currently includes {activePublishedSectionCount} section{activePublishedSectionCount === 1 ? '' : 's'} with content on the live page. Draft readiness in the Overview tab is not live until you publish a new revision.
+                </p>
+              )}
             </div>
 
             {history.length === 0 ? (
@@ -1658,7 +1709,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                           key={rev.id || rev.revisionNumber}
                           style={{
                             borderBottom: '1px solid var(--line)',
-                            background: isActive ? 'color-mix(in oklab, var(--accent) 6%, transparent)' : 'transparent',
+                            background: isActive ? 'color-mix(in oklab, var(--text-2) 6%, transparent)' : 'transparent',
                           }}
                         >
                           <td style={{ padding: '14px', fontWeight: 600 }}>
@@ -1666,7 +1717,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                           </td>
                           <td style={{ padding: '14px' }}>
                             {isActive ? (
-                              <span className="badge badge-verified" style={{ fontSize: 11 }}>
+                              <span className="badge badge-primary" style={{ fontSize: 11 }}>
                                 Active Live
                               </span>
                             ) : (
@@ -1715,72 +1766,19 @@ function StudentWebsitePage({ session, studentProfile }) {
       )}
 
       {/* =========================================================================
-          MODAL 0: CANDIDATE TEMPLATE SAMPLE PREVIEW
-          ========================================================================= */}
-      <Modal
-        open={Boolean(samplePreview)}
-        onClose={() => setSamplePreview(null)}
-        title={samplePreview ? `Template Preview: ${samplePreview.name}` : 'Template Preview'}
-      >
-        {samplePreview ? (
-          <div style={{ display: 'grid', gap: 12, minWidth: 320 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span className="mono muted" style={{ fontSize: 12 }}>
-                {samplePreview.id}@{samplePreview.version}
-              </span>
-              <Button
-                size="sm"
-                variant="glass"
-                onClick={() => handlePreviewSample({ id: samplePreview.id, version: samplePreview.version, name: samplePreview.name })}
-                loading={samplePreview.loading}
-              >
-                Reload
-              </Button>
-            </div>
-
-            <p className="muted" style={{ fontSize: 12.5, margin: 0, lineHeight: 1.5 }}>
-              Rendered with OneVue sample profile data through the same delivery and rendering
-              contract your published page uses. Nothing here is saved, selected or published.
-            </p>
-
-            {samplePreview.error ? (
-              <div style={{ border: '1px solid rgba(239,68,68,.35)', background: 'rgba(239,68,68,.08)', borderRadius: 10, padding: 12, fontSize: 12.5 }}>
-                {samplePreview.error}
-              </div>
-            ) : null}
-
-            <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--line)', height: 520, background: '#090d16', display: 'grid', placeItems: samplePreview.html ? 'stretch' : 'center', color: 'rgba(255,255,255,.6)', fontSize: 13 }}>
-              {samplePreview.loading ? <span>Loading preview…</span> : null}
-              {!samplePreview.loading && !samplePreview.html && !samplePreview.error ? <span>No preview available.</span> : null}
-              {samplePreview.html ? (
-                <iframe
-                  title={`Template preview ${samplePreview.id}@${samplePreview.version}`}
-                  srcDoc={samplePreview.html}
-                  style={{ width: '100%', height: '100%', border: 0 }}
-                  // Template code is untrusted: without allow-same-origin it
-                  // cannot reach this page's session token or storage.
-                  sandbox="allow-scripts"
-                />
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      </Modal>
-
-      {/* =========================================================================
           MODAL 1: PREVIEW WORKSPACE MODAL (Desktop & Mobile Viewport Switcher)
           ========================================================================= */}
       <Modal
         open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        title="Website Preview"
+        onClose={() => { setPreviewOpen(false); setPreviewTemplateId(null); }}
+        title={`${previewTemplate?.name || 'Website'} Preview`}
       >
         <div style={{ display: 'grid', gap: 16, minWidth: 320 }}>
           {/* Header Controls */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>WEBSITE DRAFT PREVIEW</span>
-              <h3 style={{ fontSize: 20, margin: '2px 0 0' }}>{activeTemplate.name}</h3>
+              <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>WEBSITE DRAFT PREVIEW</span>
+              <h3 style={{ fontSize: 20, margin: '2px 0 0' }}>{previewTemplate?.name || activeTemplate.name}</h3>
             </div>
 
             {/* Viewport Toggles */}
@@ -1794,7 +1792,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                   border: '1px solid var(--line)',
                 }}
               >
-                <button
+                <window.SpecularButton
                   type="button"
                   onClick={() => setPreviewViewport('desktop')}
                   className={'tab ' + (previewViewport === 'desktop' ? 'is-active' : '')}
@@ -1812,8 +1810,8 @@ function StudentWebsitePage({ session, studentProfile }) {
                   }}
                 >
                   <WebsiteIcons.desktop /> Desktop
-                </button>
-                <button
+                </window.SpecularButton>
+                <window.SpecularButton
                   type="button"
                   onClick={() => setPreviewViewport('mobile')}
                   className={'tab ' + (previewViewport === 'mobile' ? 'is-active' : '')}
@@ -1831,28 +1829,35 @@ function StudentWebsitePage({ session, studentProfile }) {
                   }}
                 >
                   <WebsiteIcons.mobile /> Mobile
-                </button>
+                </window.SpecularButton>
               </div>
 
-              <Button
+              {!previewTemplateId || previewTemplateId === config?.selectedTemplateId ? <Button
                 size="sm"
                 variant="glass"
                 icon={<WebsiteIcons.external />}
-                onClick={() => window.open('/#/app/student/website/preview', '_blank')}
+                onClick={() => window.open(`/#${basePath}/website/preview`, '_blank')}
               >
                 Open in Separate Tab
-              </Button>
+              </Button> : null}
 
               <Button
                 size="sm"
                 variant="primary"
-                icon={<WebsiteIcons.publish />}
+                icon={previewTemplateId && previewTemplateId !== config?.selectedTemplateId ? <WebsiteIcons.templates /> : <WebsiteIcons.publish />}
                 onClick={() => {
-                  setPreviewOpen(false);
-                  setPublishModalOpen(true);
+                  if (previewTemplateId && previewTemplateId !== config?.selectedTemplateId) {
+                    handleSelectTemplate(previewTemplate.id, previewTemplate.version);
+                    setPreviewOpen(false);
+                    setPreviewTemplateId(null);
+                  } else {
+                    setPreviewOpen(false);
+                    setPreviewTemplateId(null);
+                    setPublishModalOpen(true);
+                  }
                 }}
               >
-                Publish Now
+                {previewTemplateId && previewTemplateId !== config?.selectedTemplateId ? 'Select This Template' : 'Publish Now'}
               </Button>
             </div>
           </div>
@@ -1862,10 +1867,10 @@ function StudentWebsitePage({ session, studentProfile }) {
             style={{
               padding: '8px 14px',
               borderRadius: 10,
-              background: 'color-mix(in oklab, #3b82f6 12%, transparent)',
-              border: '1px solid rgba(59,130,246,0.3)',
+              background: 'color-mix(in oklab, var(--text-2) 12%, transparent)',
+              border: '1px solid color-mix(in oklab, var(--accent-text) 30%, transparent)',
               fontSize: 12,
-              color: '#93c5fd',
+              color: 'var(--accent-text)',
               display: 'flex',
               alignItems: 'center',
               gap: 8,
@@ -1873,7 +1878,7 @@ function StudentWebsitePage({ session, studentProfile }) {
           >
             <WebsiteIcons.alert />
             <span>
-              <strong>PREVIEW MODE:</strong> Displaying latest saved profile data and draft settings. This is <strong>not</strong> public yet.
+              <strong>PREVIEW MODE:</strong> Rendering your saved {identityLabel.toLowerCase()} identity data with the draft settings currently selected on this page. Sections you have hidden are excluded. This is <strong>not</strong> public until you publish.
             </span>
           </div>
 
@@ -1891,9 +1896,8 @@ function StudentWebsitePage({ session, studentProfile }) {
             }}
           >
             {previewLoading ? (
-              <div style={{ textAlign: 'center', padding: 48 }}>
-                <span className="spin" style={{ width: 28, height: 28, display: 'inline-block', marginBottom: 12 }} />
-                <p className="muted" style={{ fontSize: 14 }}>Rendering template preview with saved profile data...</p>
+              <div className="website-lattice-loading website-lattice-loading-compact">
+                <LatticeLoader label="Rendering website preview" color="var(--text-1)" style={{ '--ll-color': 'var(--accent-text)' }} />
               </div>
             ) : (
               <div
@@ -1901,10 +1905,10 @@ function StudentWebsitePage({ session, studentProfile }) {
                   width: previewViewport === 'mobile' ? 380 : '100%',
                   maxWidth: previewViewport === 'mobile' ? 380 : 860,
                   borderRadius: previewViewport === 'mobile' ? 24 : 12,
-                  border: previewViewport === 'mobile' ? '4px solid #334155' : '1px solid var(--line)',
-                  boxShadow: '0 20px 50px rgba(0,0,0,0.5)',
-                  background: themeMode === 'light' ? '#ffffff' : '#090d16',
-                  color: themeMode === 'light' ? '#0f172a' : '#f8fafc',
+                  border: previewViewport === 'mobile' ? '4px solid var(--surface-3)' : '1px solid var(--line)',
+                  boxShadow: '0 20px 50px color-mix(in oklab, var(--shade) 60.98%, transparent)',
+                  background: themeMode === 'light' ? 'var(--text-1)' : 'var(--bg-0)',
+                  color: themeMode === 'light' ? 'var(--bg-0)' : 'var(--text-1)',
                   overflow: 'hidden',
                   transition: 'width .25s ease',
                 }}
@@ -1913,17 +1917,17 @@ function StudentWebsitePage({ session, studentProfile }) {
                 <div
                   style={{
                     padding: '8px 14px',
-                    background: themeMode === 'light' ? '#f1f5f9' : '#0e1424',
-                    borderBottom: '1px solid rgba(255,255,255,0.06)',
+                    background: themeMode === 'light' ? 'var(--text-2)' : 'var(--bg-1)',
+                    borderBottom: '1px solid color-mix(in oklab, var(--text-1) 6%, transparent)',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
                   }}
                 >
                   <div style={{ display: 'flex', gap: 5 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#ef4444' }} />
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b' }} />
-                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: themeMode === 'light' ? 'var(--bg-2)' : 'var(--text-1)' }} />
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: themeMode === 'light' ? 'var(--bg-2)' : 'var(--text-1)', opacity: 0.7 }} />
+                    <span style={{ width: 8, height: 8, borderRadius: '50%', background: themeMode === 'light' ? 'var(--bg-2)' : 'var(--text-1)', opacity: 0.45 }} />
                   </div>
                   <div
                     className="mono"
@@ -1931,145 +1935,24 @@ function StudentWebsitePage({ session, studentProfile }) {
                       flex: 1,
                       textAlign: 'center',
                       fontSize: 11,
-                      color: 'var(--text-3)',
-                      background: themeMode === 'light' ? '#ffffff' : 'rgba(255,255,255,0.05)',
+                      color: themeMode === 'light' ? 'var(--bg-2)' : 'var(--text-3)',
+                      background: themeMode === 'light' ? 'var(--text-1)' : 'color-mix(in oklab, var(--text-1) 5%, transparent)',
                       borderRadius: 6,
                       padding: '2px 8px',
                     }}
                   >
-                    https://onevue.me/p/{username || 'preview-draft'}
+                    https:///#/{username || 'preview-draft'}
                   </div>
                 </div>
 
-                {/* Simulated Magic UI Portfolio View */}
-                <div style={{ padding: '32px 24px', display: 'grid', gap: 32 }}>
-                  {/* Hero Section */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
-                    <div style={{ flex: 1 }}>
-                      <span
-                        style={{
-                          fontSize: 12,
-                          fontWeight: 600,
-                          color: accentColor,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.05em',
-                        }}
-                      >
-                        Student Portfolio
-                      </span>
-                      <h2 style={{ fontSize: 26, margin: '4px 0 6px', fontWeight: 700 }}>
-                        {previewData?.dto?.profile?.displayName || studentProfile?.name || 'Your Full Name'}
-                      </h2>
-                      <p style={{ fontSize: 14, margin: '0 0 10px', color: themeMode === 'light' ? '#475569' : '#94a3b8' }}>
-                        {previewData?.dto?.profile?.headline || studentProfile?.headline || 'Aspiring Engineer & Researcher'}
-                      </p>
-                      {previewData?.dto?.profile?.location?.formatted && (
-                        <span style={{ fontSize: 12, color: themeMode === 'light' ? '#64748b' : '#64748b' }}>
-                          📍 {previewData.dto.profile.location.formatted}
-                        </span>
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        width: 72,
-                        height: 72,
-                        borderRadius: '50%',
-                        background: accentColor,
-                        display: 'grid',
-                        placeItems: 'center',
-                        color: '#fff',
-                        fontSize: 24,
-                        fontWeight: 600,
-                        border: '3px solid rgba(255,255,255,0.2)',
-                      }}
-                    >
-                      {(studentProfile?.name || 'S').slice(0, 1)}
-                    </div>
-                  </div>
-
-                  {/* About Section */}
-                  {visibleSections.includes('about') && (
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 20 }}>
-                      <h4 style={{ fontSize: 16, margin: '0 0 8px', fontWeight: 600 }}>About</h4>
-                      <p style={{ fontSize: 13, lineHeight: 1.6, color: themeMode === 'light' ? '#334155' : '#94a3b8', margin: 0 }}>
-                        {previewData?.dto?.profile?.bio || studentProfile?.bio || 'Add a rich biographical summary in your Student Identity tab to showcase your academic journey and aspirations.'}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Education Section */}
-                  {visibleSections.includes('education') && (
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 20 }}>
-                      <h4 style={{ fontSize: 16, margin: '0 0 12px', fontWeight: 600 }}>Education</h4>
-                      {previewData?.dto?.education && previewData.dto.education.length > 0 ? (
-                        <div style={{ display: 'grid', gap: 12 }}>
-                          {previewData.dto.education.map((edu, i) => (
-                            <div key={i} style={{ padding: 12, borderRadius: 10, background: themeMode === 'light' ? '#f8fafc' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                              <strong style={{ fontSize: 14 }}>{edu.institution}</strong>
-                              <span style={{ display: 'block', fontSize: 12, color: accentColor }}>{edu.degree}</span>
-                              <span style={{ fontSize: 11, color: '#64748b' }}>Graduating: {edu.expectedGradDate || edu.gradYear || 'Current'}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>No education entries added yet.</p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Projects Section */}
-                  {visibleSections.includes('projects') && (
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 20 }}>
-                      <h4 style={{ fontSize: 16, margin: '0 0 12px', fontWeight: 600 }}>Projects</h4>
-                      {previewData?.dto?.projects && previewData.dto.projects.length > 0 ? (
-                        <div style={{ display: 'grid', gridTemplateColumns: previewViewport === 'mobile' ? '1fr' : '1fr 1fr', gap: 12 }}>
-                          {previewData.dto.projects.slice(0, 4).map((proj, i) => (
-                            <div key={i} style={{ padding: 14, borderRadius: 12, background: themeMode === 'light' ? '#f8fafc' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                              <strong style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>{proj.title}</strong>
-                              <p style={{ fontSize: 11, color: '#64748b', margin: '0 0 8px', lineHeight: 1.4 }}>{proj.shortDescription || proj.detailedDescription || 'Showcase project'}</p>
-                              {proj.tags && proj.tags.length > 0 && (
-                                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                                  {proj.tags.slice(0, 3).map((t, ti) => (
-                                    <span key={ti} style={{ fontSize: 10, padding: '2px 6px', borderRadius: 4, background: 'rgba(59,130,246,0.1)', color: accentColor }}>{t}</span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>No projects showcased yet.</p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Skills Section */}
-                  {visibleSections.includes('skills') && (
-                    <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 20 }}>
-                      <h4 style={{ fontSize: 16, margin: '0 0 12px', fontWeight: 600 }}>Skills</h4>
-                      {previewData?.dto?.skills && previewData.dto.skills.length > 0 ? (
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          {previewData.dto.skills.map((s, i) => (
-                            <span
-                              key={i}
-                              style={{
-                                fontSize: 11,
-                                padding: '4px 10px',
-                                borderRadius: 999,
-                                background: themeMode === 'light' ? '#e2e8f0' : 'rgba(255,255,255,0.08)',
-                                color: themeMode === 'light' ? '#1e293b' : '#e2e8f0',
-                              }}
-                            >
-                              {s.name}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>No skills recorded yet.</p>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <PortfolioPreviewFrame
+                  dto={previewData?.dto}
+                  username={username}
+                  customization={{ visibleSections: sanitizeSectionIds(visibleSections), accentColor, themeMode, sectionOrder: sanitizeSectionIds(sectionOrder) }}
+                  templateId={previewTemplate ? previewTemplate.id : (config?.selectedTemplateId || 'magicui-portfolio')}
+                  templateVersion={(previewTemplate && previewTemplate.version) || config?.selectedTemplateVersion}
+                  height={previewViewport === 'mobile' ? 640 : 760}
+                />
               </div>
             )}
           </div>
@@ -2086,10 +1969,10 @@ function StudentWebsitePage({ session, studentProfile }) {
       >
         <div style={{ display: 'grid', gap: 18, minWidth: 320 }}>
           <div>
-            <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>EXPLICIT ACTION</span>
-            <h3 style={{ fontSize: 20, margin: '4px 0 6px' }}>Publish Portfolio Website?</h3>
+            <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>EXPLICIT ACTION</span>
+            <h3 style={{ fontSize: 20, margin: '4px 0 6px' }}>Publish {identityLabel} Website?</h3>
             <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              This will create a new, immutable publication revision snapshot and immediately update your public live website.
+              This saves the settings shown on this page, then creates a new immutable revision from your saved {identityLabel.toLowerCase()} identity data. The live website updates immediately.
             </p>
           </div>
 
@@ -2108,15 +1991,15 @@ function StudentWebsitePage({ session, studentProfile }) {
             {config?.username ? (
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span className="muted">Public Handle:</span>
-                <span className="mono" style={{ color: 'var(--accent)' }}>@{config.username}</span>
+                <span className="mono" style={{ color: 'var(--accent-text)' }}>@{config.username}</span>
               </div>
             ) : (
-              <div style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 10, background: 'color-mix(in oklab, var(--accent) 10%, transparent)', border: '1px solid var(--accent)' }}>
+              <div style={{ display: 'grid', gap: 6, padding: '10px 12px', borderRadius: 10, background: 'color-mix(in oklab, var(--text-2) 10%, transparent)', border: '1px solid var(--line-hi)' }}>
                 <label className="field-label" style={{ fontSize: 12, margin: 0, color: 'var(--text-1)' }}>
                   Choose your Public Handle to Publish:
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span className="mono muted" style={{ fontSize: 12 }}>onevue.me/p/</span>
+                  <span className="mono muted" style={{ fontSize: 12 }}>/#/</span>
                   <input
                     className="input"
                     value={desiredUsername}
@@ -2126,7 +2009,7 @@ function StudentWebsitePage({ session, studentProfile }) {
                   />
                 </div>
                 <span className="field-hint" style={{ fontSize: 11, margin: 0 }}>
-                  This will be your live portfolio URL.
+                  This will be your live website URL.
                 </span>
               </div>
             )}
@@ -2135,13 +2018,15 @@ function StudentWebsitePage({ session, studentProfile }) {
               <span>{activeTemplate.name} v{activeTemplate.version}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span className="muted">Custom Accent:</span>
-              <span className="mono">{accentColor}</span>
+              <span className="muted">Publicly enabled:</span>
+              <span>{sanitizeSectionIds(visibleSections).length} of {sectionControls.length} sections</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span className="muted">Visible Sections:</span>
-              <span>{visibleSections.length} sections</span>
-            </div>
+            {liveRevisionNumber ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span className="muted">Currently live:</span>
+                <span>Revision #{liveRevisionNumber} · {activePublishedSectionCount} section{activePublishedSectionCount === 1 ? '' : 's'} with content</span>
+              </div>
+            ) : null}
 
             {/* Identity Snapshot Data Summary */}
             <div
@@ -2156,30 +2041,29 @@ function StudentWebsitePage({ session, studentProfile }) {
               }}
             >
               <span className="field-hint" style={{ fontSize: 11, marginBottom: 2 }}>
-                DATA INCLUDED IN THIS REVISION:
+                SAVED {identityLabel.toUpperCase()} CONTENT IN THIS DRAFT:
               </span>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>🎓 Education:</span>
-                <strong>{(studentProfile?.education || []).length} record(s)</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>💻 Projects:</span>
-                <strong style={{ color: (studentProfile?.projects || []).length === 0 ? '#f59e0b' : 'inherit' }}>
-                  {(studentProfile?.projects || []).length} record(s) {(studentProfile?.projects || []).length === 0 ? '(Section hidden)' : ''}
-                </strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>⚡ Skills:</span>
-                <strong style={{ color: (studentProfile?.skills || []).length === 0 ? '#f59e0b' : 'inherit' }}>
-                  {(studentProfile?.skills || []).length} record(s) {(studentProfile?.skills || []).length === 0 ? '(Section hidden)' : ''}
-                </strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>📝 Bio / About:</span>
-                <strong style={{ color: !studentProfile?.bio?.trim() ? '#f59e0b' : 'inherit' }}>
-                  {studentProfile?.bio?.trim() ? 'Written' : 'Empty (Section hidden)'}
-                </strong>
-              </div>
+              {publishSummarySections.length ? publishSummarySections.map((section) => {
+                const enabled = visibleSections.indexOf(section.id) !== -1;
+                const supported = section.templateSupported !== false;
+                const countLabel = section.countKind === 'fields'
+                  ? `${section.savedCount} saved field${section.savedCount === 1 ? '' : 's'}`
+                  : `${section.savedCount} saved record${section.savedCount === 1 ? '' : 's'}`;
+                return (
+                  <div key={section.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <span>{section.label}:</span>
+                    <strong style={{ color: section.saved && enabled && supported ? 'inherit' : 'var(--text-1)', textAlign: 'right' }}>
+                      {section.saved ? countLabel : 'No saved content'}
+                      {!enabled ? ' · hidden' : ''}
+                      {!supported ? ' · not rendered by this template' : ''}
+                    </strong>
+                  </div>
+                );
+              }) : (
+                <span className="muted">
+                  Saved content summary is unavailable. The revision still uses the data saved on your {identityLabel.toLowerCase()} identity.
+                </span>
+              )}
             </div>
           </div>
 
@@ -2210,12 +2094,12 @@ function StudentWebsitePage({ session, studentProfile }) {
         {rollbackModalItem && (
           <div style={{ display: 'grid', gap: 18, minWidth: 320 }}>
             <div>
-              <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>REVISION ROLLBACK</span>
+              <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>REVISION ROLLBACK</span>
               <h3 style={{ fontSize: 20, margin: '4px 0 6px' }}>
                 Roll back to Revision #{rollbackModalItem.revisionNumber}?
               </h3>
               <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-                Your active live website at <code>onevue.me/p/{username}</code> will immediately revert to serving Revision #{rollbackModalItem.revisionNumber} (published on {new Date(rollbackModalItem.publishedAt).toLocaleDateString()}).
+                Your active live website at <code>/#/{username}</code> will immediately revert to serving Revision #{rollbackModalItem.revisionNumber} (published on {new Date(rollbackModalItem.publishedAt).toLocaleDateString()}).
               </p>
             </div>
 
@@ -2223,7 +2107,7 @@ function StudentWebsitePage({ session, studentProfile }) {
               style={{
                 padding: 14,
                 borderRadius: 14,
-                background: 'color-mix(in oklab, #f59e0b 10%, transparent)',
+                background: 'color-mix(in oklab, var(--text-1) 10%, transparent)',
                 border: '1px solid rgba(245,158,11,0.3)',
                 fontSize: 13,
                 color: '#fcd34d',
@@ -2259,10 +2143,10 @@ function StudentWebsitePage({ session, studentProfile }) {
       >
         <form onSubmit={handleClaimUsername} style={{ display: 'grid', gap: 18, minWidth: 320 }}>
           <div>
-            <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 11 }}>HANDLE SETUP</span>
+            <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 11 }}>HANDLE SETUP</span>
             <h3 style={{ fontSize: 20, margin: '4px 0 6px' }}>Choose your Public Handle</h3>
             <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              Your portfolio will be accessible at <code>onevue.me/p/yourhandle</code>. Letters, numbers, hyphens, and underscores only.
+              Your website will be accessible at <code>/#/yourhandle</code>. Letters, numbers, hyphens, and underscores only.
             </p>
           </div>
 

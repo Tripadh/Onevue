@@ -50,7 +50,7 @@ function StudentOverviewPage({ session, studentProfile, onNavigateSection }) {
       <section className="glass" style={{ padding: '28px 32px', borderRadius: 24, display: 'grid', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
           <div>
-            <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 12 }}>Academic Overview</span>
+            <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 12 }}>Academic Overview</span>
             <h1 className="h-card" style={{ fontSize: 32, margin: '6px 0 4px' }}>
               Welcome, {session?.user?.name || 'Student'}
             </h1>

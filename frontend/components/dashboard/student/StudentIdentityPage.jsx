@@ -3,15 +3,532 @@ const { useState: sUseState, useEffect: sUseEffect, useMemo: sUseMemo, useRef: s
 const { useLocation: sUseLocation, useNavigate: sUseNavigate, Link: sLink } = ReactRouterDOM;
 const StudentIcons = window.StudentIcons || {};
 
+const IDENTITY_STUDY_FIELDS = [
+  'Accounting', 'Aerospace Engineering', 'Agriculture', 'Anthropology', 'Architecture', 'Artificial Intelligence', 'Biochemistry', 'Biology', 'Biomedical Engineering', 'Business Administration', 'Chemical Engineering', 'Chemistry', 'Civil Engineering', 'Commerce', 'Communications', 'Computer Engineering', 'Computer Science', 'Criminology', 'Cybersecurity', 'Data Science', 'Dentistry', 'Design', 'Economics', 'Education', 'Electrical Engineering', 'English Literature', 'Environmental Science', 'Finance', 'Fine Arts', 'Geography', 'Graphic Design', 'History', 'Information Systems', 'Information Technology', 'International Relations', 'Law', 'Linguistics', 'Management', 'Marketing', 'Mathematics', 'Mechanical Engineering', 'Medicine', 'Microbiology', 'Music', 'Nursing', 'Pharmacy', 'Philosophy', 'Physics', 'Political Science', 'Psychology', 'Public Health', 'Robotics', 'Social Work', 'Sociology', 'Software Engineering', 'Statistics', 'Supply Chain Management', 'Veterinary Medicine', 'Web Development',
+];
+const IDENTITY_COURSES = [
+  'Academic Writing', 'Algorithms and Data Structures', 'Applied Statistics', 'Artificial Intelligence', 'Biology', 'Calculus I', 'Calculus II', 'Cell Biology', 'Cloud Computing', 'Computer Architecture', 'Computer Networks', 'Database Systems', 'Deep Learning', 'Digital Marketing', 'Discrete Mathematics', 'Distributed Systems', 'Econometrics', 'Electromagnetics', 'Engineering Mathematics', 'Financial Accounting', 'Financial Management', 'Genetics', 'Human-Computer Interaction', 'International Business', 'Machine Learning', 'Microeconomics', 'Macroeconomics', 'Linear Algebra', 'Marketing Principles', 'Materials Science', 'Operating Systems', 'Organic Chemistry', 'Physical Chemistry', 'Physics', 'Principles of Management', 'Probability Theory', 'Programming Fundamentals', 'Research Methods', 'Software Engineering', 'Thermodynamics', 'Web Development',
+];
+const IDENTITY_COURSES_BY_FIELD = {
+  'computer': ['Algorithms and Data Structures', 'Computer Architecture', 'Computer Networks', 'Database Systems', 'Distributed Systems', 'Human-Computer Interaction', 'Machine Learning', 'Operating Systems', 'Programming Fundamentals', 'Software Engineering'],
+  'software': ['Algorithms and Data Structures', 'Cloud Computing', 'Database Systems', 'DevOps Engineering', 'Human-Computer Interaction', 'Software Architecture', 'Software Testing', 'Web Development'],
+  'data': ['Applied Statistics', 'Data Mining', 'Data Visualization', 'Machine Learning', 'Probability Theory', 'Python for Data Science', 'Research Methods'],
+  'artificial intelligence': ['Artificial Intelligence', 'Computer Vision', 'Deep Learning', 'Machine Learning', 'Natural Language Processing', 'Reinforcement Learning'],
+  'engineering': ['Calculus I', 'Calculus II', 'Engineering Mathematics', 'Engineering Design', 'Materials Science', 'Physics', 'Thermodynamics'],
+  'business': ['Business Analytics', 'Financial Accounting', 'Financial Management', 'International Business', 'Marketing Principles', 'Operations Management', 'Principles of Management'],
+  'finance': ['Corporate Finance', 'Econometrics', 'Financial Accounting', 'Financial Management', 'Investment Analysis', 'Microeconomics'],
+  'biology': ['Biochemistry', 'Cell Biology', 'Ecology', 'Genetics', 'Microbiology', 'Molecular Biology'],
+  'chemistry': ['Analytical Chemistry', 'Inorganic Chemistry', 'Organic Chemistry', 'Physical Chemistry'],
+  'medicine': ['Anatomy', 'Biochemistry', 'Clinical Medicine', 'Human Physiology', 'Immunology', 'Pathology', 'Pharmacology'],
+  'nursing': ['Anatomy', 'Clinical Nursing', 'Community Health Nursing', 'Human Physiology', 'Pharmacology'],
+  'law': ['Constitutional Law', 'Criminal Law', 'Contract Law', 'International Law', 'Legal Research'],
+  'psychology': ['Cognitive Psychology', 'Developmental Psychology', 'Research Methods', 'Social Psychology', 'Statistics for Psychology'],
+  'economics': ['Econometrics', 'Macroeconomics', 'Microeconomics', 'Public Economics'],
+  'design': ['Design Research', 'Graphic Design', 'Human-Computer Interaction', 'Interaction Design', 'Typography', 'User Experience Design'],
+  'education': ['Curriculum Design', 'Educational Psychology', 'Inclusive Education', 'Learning Assessment', 'Research Methods'],
+  'physics': ['Classical Mechanics', 'Electromagnetics', 'Modern Physics', 'Quantum Mechanics', 'Thermodynamics'],
+  'mathematics': ['Calculus I', 'Calculus II', 'Discrete Mathematics', 'Linear Algebra', 'Probability Theory', 'Real Analysis'],
+};
+let identityCountryListPromise;
+
+function IdentitySuggestionInput({ label, value, onChange, placeholder, loadOptions, hint }) {
+  const [options, setOptions] = sUseState([]);
+  const [open, setOpen] = sUseState(false);
+  const [loading, setLoading] = sUseState(false);
+  const [activeIndex, setActiveIndex] = sUseState(-1);
+  const inputRef = sUseRef(null);
+  const requestId = sUseRef(0);
+  const loadOptionsRef = sUseRef(loadOptions);
+  loadOptionsRef.current = loadOptions;
+  const normalizedValue = String(value || '').trim();
+
+  const refresh = sUseCallback(async (query) => {
+    const currentId = ++requestId.current;
+    setLoading(true);
+    try {
+      const result = await loadOptionsRef.current(query || '');
+      if (currentId === requestId.current) {
+        const unique = [...new Set((result || []).map((item) => String(item || '').trim()).filter(Boolean))];
+        setOptions(unique.slice(0, 8));
+      }
+    } catch (_) {
+      if (currentId === requestId.current) setOptions([]);
+    } finally {
+      if (currentId === requestId.current) setLoading(false);
+    }
+  }, []);
+
+  sUseEffect(() => {
+    if (!open) return undefined;
+    const timer = window.setTimeout(() => refresh(normalizedValue), normalizedValue ? 220 : 0);
+    return () => window.clearTimeout(timer);
+  }, [open, normalizedValue, refresh]);
+
+  const choose = (item) => {
+    onChange(item);
+    setOpen(false);
+    setActiveIndex(-1);
+    inputRef.current?.blur();
+  };
+
+  return (
+    <div className="field identity-suggest-field">
+      <label className="field-label">{label}</label>
+      <div className="identity-suggest-control">
+        <input
+          ref={inputRef}
+          className="input"
+          value={value || ''}
+          placeholder={placeholder}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={open && options.length > 0}
+          aria-autocomplete="list"
+          onFocus={() => setOpen(true)}
+          onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+          onChange={(event) => { onChange(event.target.value); setOpen(true); setActiveIndex(-1); }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && options.length) { event.preventDefault(); setActiveIndex((index) => (index + 1) % options.length); }
+            if (event.key === 'ArrowUp' && options.length) { event.preventDefault(); setActiveIndex((index) => (index <= 0 ? options.length - 1 : index - 1)); }
+            if (event.key === 'Enter' && open && activeIndex >= 0) { event.preventDefault(); choose(options[activeIndex]); }
+            if (event.key === 'Escape') setOpen(false);
+          }}
+        />
+        {open && (options.length > 0 || loading) && (
+          <div className="identity-suggest-list" role="listbox">
+            {loading && <div className="identity-suggest-status">Searching suggestions…</div>}
+            {options.map((option, index) => (
+              <button
+                key={`${option}-${index}`}
+                type="button"
+                role="option"
+                aria-selected={activeIndex === index}
+                className={`identity-suggest-option${activeIndex === index ? ' is-active' : ''}`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(option)}
+              >{option}</button>
+            ))}
+            {normalizedValue && !options.some((option) => option.toLowerCase() === normalizedValue.toLowerCase()) && (
+              <div className="identity-suggest-status">Keep “{normalizedValue}” as your own answer</div>
+            )}
+          </div>
+        )}
+      </div>
+      {hint && <small className="field-hint">{hint}</small>}
+    </div>
+  );
+}
+
+async function loadIdentityCountries(query) {
+  if (!identityCountryListPromise) {
+    identityCountryListPromise = fetch('https://restcountries.com/v3.1/all?fields=name')
+      .then((response) => response.ok ? response.json() : [])
+      .then((items) => items.map((item) => item.name?.common).filter(Boolean).sort((a, b) => a.localeCompare(b)))
+      .catch(() => ['Australia', 'Brazil', 'Canada', 'France', 'Germany', 'India', 'Japan', 'United Kingdom', 'United States']);
+  }
+  const countries = await identityCountryListPromise;
+  return query ? countries.filter((item) => item.toLowerCase().includes(query.toLowerCase())) : countries;
+}
+
+async function loadIdentityStates(country, query) {
+  if (!country.trim()) return [];
+  const response = await fetch('https://countriesnow.space/api/v0.1/countries/states', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ country }),
+  });
+  if (!response.ok) return [];
+  const payload = await response.json();
+  const states = (payload.data?.states || []).map((item) => item.name).filter(Boolean);
+  return query ? states.filter((item) => item.toLowerCase().includes(query.toLowerCase())) : states;
+}
+
+async function loadIdentityCities(country, state, query) {
+  if (!country.trim() || !state.trim()) return [];
+  const response = await fetch('https://countriesnow.space/api/v0.1/countries/state/cities', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ country, state }),
+  });
+  if (!response.ok) return [];
+  const payload = await response.json();
+  const cities = payload.data || [];
+  return query ? cities.filter((item) => item.toLowerCase().includes(query.toLowerCase())) : cities;
+}
+
+async function loadIdentityUniversities(query) {
+  if (query.trim().length < 2) return [];
+  const response = await fetch(`https://universities.hipolabs.com/search?name=${encodeURIComponent(query.trim())}&limit=20`);
+  if (!response.ok) return [];
+  const schools = await response.json();
+  return schools.map((school) => `${school.name}${school.country ? ` — ${school.country}` : ''}`);
+}
+
+function loadStudyFields(query) {
+  const term = query.trim().toLowerCase();
+  return IDENTITY_STUDY_FIELDS.filter((item) => !term || item.toLowerCase().includes(term));
+}
+
+function loadStudyCourses(query, fieldOfStudy = '') {
+  const field = fieldOfStudy.toLowerCase();
+  const related = Object.entries(IDENTITY_COURSES_BY_FIELD).find(([subject]) => field.includes(subject));
+  const candidates = [...new Set([...(related?.[1] || []), ...IDENTITY_COURSES])];
+  return candidates.filter((item) => !query.trim() || item.toLowerCase().includes(query.trim().toLowerCase()));
+}
+
+function studentApiBase() {
+  return (window.OV_ENV && window.OV_ENV.API_BASE) || '/__local-data';
+}
+
+function studentAuthToken(session) {
+  return (session && session.token) || (window.OV && window.OV.core && window.OV.core.db && window.OV.core.db.get('session') && window.OV.core.db.get('session').token) || '';
+}
+
+function canonicalCredlyBadgeUrl(value) {
+  const match = String(value || '').trim().match(/^https:\/\/www\.credly\.com\/badges\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i);
+  if (!match) return '';
+  return 'https://www.credly.com/badges/' + match[1].toLowerCase();
+}
+
+/* Verification states are shown by label AND shape, never colour alone:
+   verified = white fill, pending = grey fill, everything else = dashed outline. */
+function verificationTone(status) {
+  const value = String(status || '').toLowerCase();
+  if (value === 'verified') return 'badge-verified';
+  if (value === 'pending') return 'badge-pending';
+  return 'badge-unverified';
+}
+
+function credentialStatusLabel(status) {
+  if (status === 'verified') return 'Verified';
+  if (status === 'pending') return 'Pending verification';
+  if (status === 'rejected') return 'Not verified';
+  return 'Self-reported';
+}
+
+const RESUME_FIELD_LABELS = {
+  headline: 'Headline',
+  email: 'Email',
+  phone: 'Phone',
+  summary: 'Summary',
+  name: 'Name',
+  institution: 'Institution',
+  degree: 'Degree',
+  fieldOfStudy: 'Field of study',
+  startDate: 'Start',
+  endDate: 'End',
+  grade: 'Grade',
+  company: 'Company',
+  title: 'Title',
+  location: 'Location',
+  isCurrent: 'Current',
+  responsibilities: 'Responsibilities',
+  description: 'Description',
+  technologies: 'Technologies',
+  employmentType: 'Experience type',
+  links: 'Link',
+  platform: 'Platform',
+  url: 'URL',
+};
+
+const RESUME_SKILL_CATEGORIES = [
+  'Programming Languages',
+  'Frontend',
+  'Backend',
+  'Databases',
+  'AI / ML',
+  'Cloud / DevOps',
+  'Tools',
+  'Other Skills',
+];
+
+const RESUME_SKILL_LEVELS = ['Familiar', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
+
+function resumeRowsByEntry(rows) {
+  const groups = [];
+  const index = new Map();
+  (rows || []).forEach((row) => {
+    const key = String(row.entryIndex);
+    if (!index.has(key)) {
+      const group = { entryIndex: row.entryIndex, rows: [] };
+      index.set(key, group);
+      groups.push(group);
+    }
+    index.get(key).rows.push(row);
+  });
+  return groups;
+}
+
+function resumeRowSelectable(row, entryRows) {
+  if (!row) return false;
+  if (row.section === 'skills') return row.field === 'name' && Boolean(row.value);
+  if (!row.applicable) return false;
+  const fields = new Set((entryRows || []).filter((item) => item.applicable).map((item) => item.field));
+  if (row.section === 'education') return fields.has('institution') && fields.has('degree');
+  if (row.section === 'experience') return fields.has('company') && fields.has('title');
+  if (row.section === 'projects') return fields.has('name');
+  if (row.section === 'socialLinks') return fields.has('platform') && fields.has('url');
+  return true;
+}
+
+function resumeEntryBlocker(section, entryRows) {
+  const fields = new Set((entryRows || []).filter((row) => row.applicable).map((row) => row.field));
+  const missing = (required) => required.filter((field) => !fields.has(field));
+  if (section === 'education') {
+    const absent = missing(['institution', 'degree']);
+    return absent.length
+      ? 'Institution and degree are required to save education. Add the missing field in the Education section before applying this entry.'
+      : '';
+  }
+  if (section === 'experience') {
+    const absent = missing(['company', 'title']);
+    return absent.length
+      ? 'Company and role title are required to save work experience. Add the missing field in Work Experience before applying this entry.'
+      : '';
+  }
+  if (section === 'projects' && !fields.has('name')) {
+    return 'A project name is required before its other details can be saved.';
+  }
+  if (section === 'socialLinks' && missing(['platform', 'url']).length) {
+    return 'Both a platform and a valid URL are required before this link can be saved.';
+  }
+  return '';
+}
+
+function resumeText(value) {
+  return String(value == null ? '' : value).trim();
+}
+
+function resumeSame(left, right) {
+  return resumeText(left).toLowerCase() === resumeText(right).toLowerCase();
+}
+
+function resumeEntryValue(entryRows, field) {
+  const match = (entryRows || []).find((item) => item.field === field);
+  return match ? resumeText(match.value) : '';
+}
+
+function studentOnboardingKey(session, name) {
+  const user = session && session.user;
+  const id = (user && (user.id || user._id || user.email)) || 'anonymous';
+  return 'ov_student_onboarding_' + name + ':' + id;
+}
+
+function studentProfileHasContent(profile) {
+  if (!profile) return false;
+  if (resumeText(profile.headline) || resumeText(profile.bio)) return true;
+  return ['education', 'workExperience', 'projects', 'skills', 'credentials', 'achievements', 'links'].some(
+    (key) => Array.isArray(profile[key]) && profile[key].length > 0
+  );
+}
+
+function resumeRowCurrentValue(profile, row, entryRows) {
+  if (!profile || !row) return '';
+  if (row.section === 'profile') {
+    if (row.field === 'summary') return resumeText(profile.bio);
+    if (row.field === 'headline') return resumeText(profile.headline);
+    if (row.field === 'email') return resumeText(profile.contacts && profile.contacts.email);
+    if (row.field === 'phone') return resumeText(profile.contacts && profile.contacts.phone);
+    return '';
+  }
+  if (row.section === 'socialLinks') {
+    const platform = resumeEntryValue(entryRows, 'platform');
+    const link = (profile.links || []).find((item) => resumeSame(item.platform, platform));
+    if (!link) return '';
+    return row.field === 'url' ? resumeText(link.url) : resumeText(link.platform);
+  }
+  if (row.section === 'education') {
+    const match = (profile.education || []).find((item) => (
+      resumeSame(item.institution, resumeEntryValue(entryRows, 'institution'))
+      && resumeSame(item.degree, resumeEntryValue(entryRows, 'degree'))
+    ));
+    if (!match) return '';
+    if (row.field === 'grade') return resumeText(match.gpa || match.percentage);
+    return resumeText(match[row.field]);
+  }
+  if (row.section === 'experience') {
+    const organization = resumeEntryValue(entryRows, 'company');
+    const title = resumeEntryValue(entryRows, 'title');
+    const match = (profile.workExperience || []).find((item) => (
+      resumeSame(item.organization, organization) && resumeSame(item.title, title)
+    ));
+    if (!match) return '';
+    if (row.field === 'company') return resumeText(match.organization);
+    if (row.field === 'responsibilities') return resumeText(match.description);
+    if (row.field === 'employmentType') return resumeText(match.experienceType);
+    return resumeText(match[row.field]);
+  }
+  if (row.section === 'projects') {
+    const match = (profile.projects || []).find((item) => resumeSame(item.title, resumeEntryValue(entryRows, 'name')));
+    if (!match) return '';
+    if (row.field === 'name') return resumeText(match.title);
+    if (row.field === 'description') return resumeText(match.shortDescription);
+    if (row.field === 'technologies') return Array.isArray(match.technologies) ? match.technologies.join(', ') : '';
+    if (row.field === 'links') return resumeText(match.repoUrl || match.liveUrl);
+    return '';
+  }
+  if (row.section === 'skills') {
+    const match = (profile.skills || []).find((item) => resumeSame(item.name, row.value));
+    return match ? resumeText(match.name) : '';
+  }
+  if (row.section === 'credentials' || row.section === 'achievements') {
+    const list = profile[row.section] || [];
+    const title = resumeEntryValue(entryRows, 'title') || (row.field === 'title' ? resumeText(row.value) : '');
+    const match = list.find((item) => resumeSame(item.title, title));
+    if (!match) return '';
+    return row.field === 'title' ? resumeText(match.title) : resumeText(match.description);
+  }
+  return '';
+}
+
+function resumeChangeKind(current, extracted) {
+  const next = resumeText(extracted);
+  const previous = resumeText(current);
+  if (!next && previous) return 'missing';
+  if (!previous && next) return 'new';
+  if (resumeSame(previous, next)) return 'unchanged';
+  return 'modified';
+}
+
+const RESUME_CHANGE_LABELS = {
+  new: 'New',
+  modified: 'Changed',
+  unchanged: 'Unchanged',
+  missing: 'Not in this resume',
+};
+
+function ResumeExtractionReview({
+  review,
+  profile,
+  selection,
+  onToggle,
+  onSelectApplicable,
+  skillExtras,
+  onSkillExtra,
+  issuerExtras,
+  onIssuer,
+  applying,
+  onApply,
+  onDiscard,
+}) {
+  const sections = (review && review.sections) || [];
+  const existingProfile = studentProfileHasContent(profile);
+  const selectedCount = Object.keys(selection || {}).filter((id) => selection[id]).length;
+  return (
+    <div className="glass" style={{ padding: 22, borderRadius: 18, display: 'grid', gap: 16, border: '1px solid var(--line)' }}>
+      <div>
+        <h3 style={{ fontSize: 18, margin: 0 }}>{existingProfile ? 'Review Profile Changes' : 'Review your profile'}</h3>
+        <p className="muted" style={{ fontSize: 13.5, margin: '6px 0 0' }}>
+          {existingProfile
+            ? 'Only checked changes are written. A field missing from this resume keeps its saved value.'
+            : 'Check the extracted fields, edit anything that looks wrong in the profile sections, then save to continue.'}
+        </p>
+      </div>
+      {Array.isArray(review.warnings) && review.warnings.length > 0 && (
+        <div style={{ display: 'grid', gap: 4 }}>
+          {review.warnings.slice(0, 4).map((warning, index) => (
+            <p key={warning.path || index} className="faint" style={{ fontSize: 12.5, margin: 0 }}>
+              {warning.message}
+            </p>
+          ))}
+        </div>
+      )}
+      {sections.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>No fields were found in this PDF.</p>
+      ) : sections.map((section) => (
+        <div key={section.id} style={{ display: 'grid', gap: 10 }}>
+          <h4 style={{ fontSize: 15, margin: 0 }}>{section.label}</h4>
+          {resumeRowsByEntry(section.rows).map((entry) => {
+            const skillSelected = section.id === 'skills' && entry.rows.some((row) => selection[row.id]);
+            const credentialSelected = section.id === 'credentials' && entry.rows.some((row) => selection[row.id]);
+            const skillExtra = skillExtras[entry.entryIndex] || { category: 'Other Skills', proficiency: 'Intermediate' };
+            const blocker = resumeEntryBlocker(section.id, entry.rows);
+            return (
+              <div key={section.id + '-' + entry.entryIndex} style={{ display: 'grid', gap: 8, padding: '4px 0 8px' }}>
+                {blocker && (
+                  <p role="note" className="muted" style={{ fontSize: 12, margin: 0, padding: '8px 10px', borderRadius: 8, background: 'color-mix(in oklab, var(--text-2) 10%, transparent)' }}>
+                    <span aria-hidden="true">ⓘ </span>{blocker}
+                  </p>
+                )}
+                {entry.rows.map((row) => {
+                  const selectable = resumeRowSelectable(row, entry.rows);
+                  const current = resumeRowCurrentValue(profile, row, entry.rows);
+                  const kind = resumeChangeKind(current, row.value);
+                  return (
+                    <label key={row.id} style={{ display: 'grid', gridTemplateColumns: '22px 1fr', gap: 10, alignItems: 'start', cursor: selectable ? 'pointer' : 'default' }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(selection[row.id])}
+                        disabled={!selectable || kind === 'unchanged'}
+                        onChange={(event) => onToggle(row, entry.rows, event.target.checked)}
+                        style={{ marginTop: 3 }}
+                      />
+                      <span>
+                        <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                          <strong style={{ fontSize: 13.5 }}>{RESUME_FIELD_LABELS[row.field] || row.field}</strong>
+                          <span className="badge" style={{ fontSize: 10 }}>{RESUME_CHANGE_LABELS[kind]}</span>
+                          {row.confidence && <span className="badge" style={{ fontSize: 10 }}>{row.confidence}</span>}
+                          {!selectable && <span className="badge" style={{ fontSize: 10 }}>{blocker ? 'Needs required info' : 'Shown only'}</span>}
+                        </span>
+                        {kind === 'modified' && (
+                          <span className="faint" style={{ display: 'block', fontSize: 12.5, marginTop: 2, whiteSpace: 'pre-wrap' }}>Saved: {current}</span>
+                        )}
+                        <span style={{ display: 'block', fontSize: 13.5, marginTop: 2, whiteSpace: 'pre-wrap' }}>{kind === 'modified' ? 'From resume: ' + row.value : row.value}</span>
+                        {row.note && <span className="faint" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{row.note}</span>}
+                      </span>
+                    </label>
+                  );
+                })}
+                {skillSelected && (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginLeft: 32 }}>
+                    <Select
+                      label="Category"
+                      value={skillExtra.category}
+                      onChange={(event) => onSkillExtra(entry.entryIndex, { ...skillExtra, category: event.target.value })}
+                      options={RESUME_SKILL_CATEGORIES.map((category) => ({ value: category, label: category }))}
+                    />
+                    <Select
+                      label="Proficiency"
+                      value={skillExtra.proficiency}
+                      onChange={(event) => onSkillExtra(entry.entryIndex, { ...skillExtra, proficiency: event.target.value })}
+                      options={RESUME_SKILL_LEVELS.map((level) => ({ value: level, label: level }))}
+                    />
+                  </div>
+                )}
+                {credentialSelected && (
+                  <div style={{ marginLeft: 32 }}>
+                    <Input
+                      label="Issuer *"
+                      value={issuerExtras[entry.entryIndex] || ''}
+                      onChange={(event) => onIssuer(entry.entryIndex, event.target.value)}
+                      placeholder="Who issued this certificate?"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Button variant="glass" disabled={applying} onClick={() => onSelectApplicable(true)}>Select applicable changes</Button>
+        <Button variant="ghost" disabled={applying} onClick={() => onSelectApplicable(false)}>Clear</Button>
+        <Button variant="primary" loading={applying} disabled={applying || selectedCount === 0} onClick={onApply}>
+          {existingProfile ? 'Apply Selected Changes' : 'Save & Continue'}
+        </Button>
+        <Button variant="ghost" disabled={applying} onClick={onDiscard}>
+          {existingProfile ? 'Cancel' : 'Discard extraction'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /* =========================================================================
    PAGE 2: Complete Student Identity Page (All 9 Modules)
    ========================================================================= */
-function StudentIdentityPage({ session, studentProfile, profileError, onRetryProfile, onRefreshProfile, onSaveToDb, loadingProfile }) {
+function StudentIdentityPage({ session, studentProfile, onSaveToDb, onProfileReplaced, loadingProfile }) {
   const toast = useToast();
   const [activeSection, setActiveSection] = sUseState(() => {
     try {
       const savedTab = localStorage.getItem('ov_student_identity_tab');
-      const validTabs = ['profile', 'education', 'projects', 'skills', 'credentials', 'achievements', 'resume', 'media', 'contacts'];
+      const validTabs = ['profile', 'education', 'experience', 'projects', 'skills', 'credentials', 'achievements', 'resume', 'contacts'];
       return (savedTab && validTabs.includes(savedTab)) ? savedTab : 'profile';
     } catch {
       return 'profile';
@@ -45,12 +562,11 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
 
   // Collections (Modules 2-9)
   const [educationList, setEducationList] = sUseState([]);
+  const [workExperienceList, setWorkExperienceList] = sUseState([]);
+  const [customLayout, setCustomLayout] = sUseState({ schemaVersion: 1, revision: 0, sections: [], bindings: [], entries: [] });
   const [projectsList, setProjectsList] = sUseState([]);
   const [skillsList, setSkillsList] = sUseState([]);
   const [credentialsList, setCredentialsList] = sUseState([]);
-  const [certificateDecisions, setCertificateDecisions] = sUseState({});
-  const [earnerEmails, setEarnerEmails] = sUseState({});
-  const [certificateLoadingId, setCertificateLoadingId] = sUseState('');
   const [achievementsList, setAchievementsList] = sUseState([]);
   const [mediaList, setMediaList] = sUseState([]);
   const [linksList, setLinksList] = sUseState([]);
@@ -168,16 +684,17 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     proofUrl: '',
   });
 
-  const [mediaModalOpen, setMediaModalOpen] = sUseState(false);
-  const [editingMediaIdx, setEditingMediaIdx] = sUseState(null);
-  const [mediaForm, setMediaForm] = sUseState({
+  const [experienceModalOpen, setExperienceModalOpen] = sUseState(false);
+  const [editingExperienceIdx, setEditingExperienceIdx] = sUseState(null);
+  const [experienceForm, setExperienceForm] = sUseState({
+    organization: '',
     title: '',
-    mediaUrl: '',
-    mediaType: 'image',
-    category: 'project',
+    experienceType: 'employment',
+    location: '',
+    startDate: '',
+    endDate: '',
+    isCurrent: false,
     description: '',
-    altText: '',
-    isFeatured: false,
   });
 
   const [linkModalOpen, setLinkModalOpen] = sUseState(false);
@@ -194,124 +711,251 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
   // Resume state (Module 7: Single slot)
   const [resumeData, setResumeData] = sUseState(null);
   const [resumeUploading, setResumeUploading] = sUseState(false);
+  const [resumeApplying, setResumeApplying] = sUseState(false);
   const [resumeRoleInput, setResumeRoleInput] = sUseState('');
   const [resumeReview, setResumeReview] = sUseState(null);
-  const [resumeReviewEdits, setResumeReviewEdits] = sUseState({});
-  const [resumeExtractError, setResumeExtractError] = sUseState('');
-  const [resumeApplyError, setResumeApplyError] = sUseState('');
-  const [resumeApplying, setResumeApplying] = sUseState(false);
-  const resumeSkillCategories = ['Programming Languages', 'Frontend', 'Backend', 'Databases', 'AI / ML', 'Cloud / DevOps', 'Tools', 'Other Skills'];
-  const resumeSkillProficiencies = ['Familiar', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
+  const [resumeSelection, setResumeSelection] = sUseState({});
+  const [resumeSkillExtras, setResumeSkillExtras] = sUseState({});
+  const [resumeIssuers, setResumeIssuers] = sUseState({});
+  const [resumeCandidate, setResumeCandidate] = sUseState(null);
+  const [onboardingStep, setOnboardingStep] = sUseState(null);
+  const [onboardingReady, setOnboardingReady] = sUseState(false);
+  const onboardingApi = (window.OV && window.OV.studentOnboarding) || null;
+  const [verifyingCredId, setVerifyingCredId] = sUseState('');
   const resumeFileRef = sUseRef(null);
-  const resumeBusyRef = sUseRef(false);
 
-  // Sync state when studentProfile is loaded
-  sUseEffect(() => {
-    if (studentProfile) {
-      setPreferredName(studentProfile.preferredName || '');
-      setProfilePhoto(studentProfile.profilePhoto || '');
-      setHeadline(studentProfile.headline || '');
-      setBio(studentProfile.bio || '');
-      setNationality(studentProfile.nationality || '');
-      setCountry(studentProfile.country || '');
-      setStateRegion(studentProfile.state || '');
-      setCity(studentProfile.city || '');
-      setCurrentStatus(studentProfile.currentStatus || 'student');
-      setCareerInterests(Array.isArray(studentProfile.careerInterests) ? studentProfile.careerInterests : []);
-      setAreasOfInterest(Array.isArray(studentProfile.areasOfInterest) ? studentProfile.areasOfInterest : []);
-      setLanguages(Array.isArray(studentProfile.languages) ? studentProfile.languages : []);
+  const studentHydrated = sUseRef(false);
+  const studentWriteReady = sUseRef(false);
+  const studentDraftBase = sUseRef("");
+  const [studentDraftNotice, setStudentDraftNotice] = sUseState("");
 
-      if (Array.isArray(studentProfile.education)) {
-        setEducationList(studentProfile.education);
-      }
-      if (Array.isArray(studentProfile.projects)) {
-        setProjectsList(studentProfile.projects);
-      }
-      if (Array.isArray(studentProfile.skills)) {
-        setSkillsList(studentProfile.skills);
-      }
-      if (Array.isArray(studentProfile.credentials)) {
-        setCredentialsList(studentProfile.credentials);
-      }
-      if (Array.isArray(studentProfile.achievements)) {
-        setAchievementsList(studentProfile.achievements);
-      }
-      if (Array.isArray(studentProfile.media)) {
-        setMediaList(studentProfile.media);
-      }
-      if (Array.isArray(studentProfile.links)) {
-        setLinksList(studentProfile.links);
-      }
-
-      if (studentProfile.resume) {
-        setResumeData(studentProfile.resume);
-        setResumeRoleInput(studentProfile.resume.targetRole || '');
-      } else if (studentProfile.resumeFileName) {
-        setResumeData({
-          fileName: studentProfile.resumeFileName,
-          fileSize: 180000,
-          uploadedAt: studentProfile.resumeLastUpdated,
-          contentType: 'application/pdf',
-        });
-      }
-
-      if (studentProfile.contacts) {
-        setContactsState({
-          email: studentProfile.contacts.email || '',
-          phone: studentProfile.contacts.phone || '',
-          countryCode: studentProfile.contacts.countryCode || '',
-          city: studentProfile.contacts.city || '',
-          state: studentProfile.contacts.state || '',
-          country: studentProfile.contacts.country || '',
-          visibility: studentProfile.contacts.visibility || { email: 'private', phone: 'private' },
-          github: studentProfile.contacts.github || '',
-          linkedin: studentProfile.contacts.linkedin || '',
-          twitter: studentProfile.contacts.twitter || '',
-          portfolio: studentProfile.contacts.portfolio || '',
-        });
-      }
+  function applyStudentEditorSource(source) {
+    if (!source) return;
+    setPreferredName(source.preferredName || '');
+    setProfilePhoto(source.profilePhoto || '');
+    setHeadline(source.headline || '');
+    setBio(source.bio || '');
+    setNationality(source.nationality || '');
+    setCountry(source.country || '');
+    setStateRegion(source.state || '');
+    setCity(source.city || '');
+    setCurrentStatus(source.currentStatus || 'student');
+    setCareerInterests(Array.isArray(source.careerInterests) ? source.careerInterests : []);
+    setAreasOfInterest(Array.isArray(source.areasOfInterest) ? source.areasOfInterest : []);
+    setLanguages(Array.isArray(source.languages) ? source.languages : []);
+    if (Array.isArray(source.education)) setEducationList(source.education);
+    if (Array.isArray(source.workExperience)) setWorkExperienceList(source.workExperience);
+    setCustomLayout(source.customLayout && Array.isArray(source.customLayout.sections) ? source.customLayout : { schemaVersion: 1, revision: 0, sections: [], bindings: [], entries: [] });
+    if (Array.isArray(source.projects)) setProjectsList(source.projects);
+    if (Array.isArray(source.skills)) setSkillsList(source.skills);
+    if (Array.isArray(source.credentials)) setCredentialsList(source.credentials);
+    if (Array.isArray(source.achievements)) setAchievementsList(source.achievements);
+    if (Array.isArray(source.media)) setMediaList(source.media);
+    if (Array.isArray(source.links)) setLinksList(source.links);
+    if (source.resume) {
+      setResumeData(source.resume);
+      setResumeRoleInput(source.resume.targetRole || '');
+    } else if (source.resumeFileName) {
+      setResumeData({
+        fileName: source.resumeFileName,
+        fileSize: 180000,
+        uploadedAt: source.resumeLastUpdated,
+        contentType: 'application/pdf',
+      });
     }
+    if (source.contacts) {
+      setContactsState({
+        email: source.contacts.email || '',
+        phone: source.contacts.phone || '',
+        countryCode: source.contacts.countryCode || '',
+        city: source.contacts.city || '',
+        state: source.contacts.state || '',
+        country: source.contacts.country || '',
+        visibility: source.contacts.visibility || { email: 'private', phone: 'private' },
+        github: source.contacts.github || '',
+        linkedin: source.contacts.linkedin || '',
+        twitter: source.contacts.twitter || '',
+        portfolio: source.contacts.portfolio || '',
+      });
+    }
+  }
+
+  sUseEffect(() => {
+    if (!studentProfile) return;
+    const stamp = String(studentProfile.updatedAt || studentProfile._id || "loaded");
+    if (studentHydrated.current === stamp) return;
+    const firstLoad = !studentHydrated.current;
+    studentHydrated.current = stamp;
+    const drafts = window.OV && window.OV.editorDraft;
+    if (firstLoad && drafts) {
+      const record = drafts.readDraft(sessionStorage, "student-profile", session);
+      const decision = drafts.decideDraftRestore(record, studentProfile);
+      studentDraftBase.current = decision.baseUpdatedAt || "";
+      if (decision.action === "restore-local") {
+        applyStudentEditorSource(decision.draft);
+        setStudentDraftNotice("unsaved");
+        return;
+      }
+      if (decision.stale) {
+        drafts.clearDraft(sessionStorage, "student-profile", session);
+        setStudentDraftNotice("stale");
+      }
+    } else if (drafts) {
+      studentDraftBase.current = drafts.stampOf(studentProfile);
+    }
+    applyStudentEditorSource(studentProfile);
   }, [studentProfile]);
 
-  const certificateIds = credentialsList
-    .map((item) => item.certificateVerificationId)
-    .filter(Boolean)
-    .join(',');
+  sUseEffect(() => {
+    if (!studentHydrated.current) return undefined;
+    if (!studentWriteReady.current) {
+      studentWriteReady.current = true;
+      return undefined;
+    }
+    const drafts = window.OV && window.OV.editorDraft;
+    if (!drafts) return undefined;
+    const timer = setTimeout(() => {
+      drafts.writeDraft(sessionStorage, "student-profile", session, {
+        preferredName,
+        profilePhoto,
+        headline,
+        bio,
+        nationality,
+        country,
+        state: stateRegion,
+        city,
+        currentStatus,
+        careerInterests,
+        areasOfInterest,
+        languages,
+        education: educationList,
+        workExperience: workExperienceList,
+        projects: projectsList,
+        skills: skillsList,
+        credentials: credentialsList,
+        achievements: achievementsList,
+        media: mediaList,
+        links: linksList,
+        contacts: contactsState,
+        resume: resumeData,
+        customLayout,
+      }, studentDraftBase.current);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [preferredName, profilePhoto, headline, bio, nationality, country, stateRegion, city, currentStatus, careerInterests, areasOfInterest, languages, educationList, workExperienceList, projectsList, skillsList, credentialsList, achievementsList, mediaList, linksList, contactsState, resumeData, customLayout]);
 
   sUseEffect(() => {
-    if (!certificateIds) return undefined;
-    let cancelled = false;
-    const ids = certificateIds.split(',');
-    setCertificateLoadingId(ids[0] || '');
-    (async () => {
-      const next = {};
-      for (const id of ids) {
-        try {
-          const body = await window.OV.services.credentials.getCertificate(id);
-          next[id] = body.certificate;
-        } catch (error) {
-          next[id] = { error: error.message || 'Could not load verification status.' };
-        }
-      }
-      if (!cancelled) {
-        setCertificateDecisions((current) => ({ ...current, ...next }));
-        setCertificateLoadingId('');
-      }
-    })();
-    return () => {
-      cancelled = true;
+    if (loadingProfile || onboardingReady) return;
+    const resolved = onboardingApi
+      ? onboardingApi.resolveStep({
+        profile: studentProfile,
+        done: sessionStorage.getItem(studentOnboardingKey(session, 'done')) === '1',
+        savedStep: sessionStorage.getItem(studentOnboardingKey(session, 'step')) || '',
+      })
+      : (studentProfileHasContent(studentProfile) ? null : 'choice');
+    setOnboardingStep(resolved);
+    setOnboardingReady(true);
+  }, [loadingProfile, studentProfile, onboardingReady, onboardingApi]);
+
+  sUseEffect(() => {
+    if (!onboardingReady) return;
+    const stepKey = studentOnboardingKey(session, 'step');
+    if (onboardingStep) sessionStorage.setItem(stepKey, onboardingStep);
+    else sessionStorage.removeItem(stepKey);
+  }, [onboardingReady, onboardingStep]);
+
+  const showModule = (id) => {
+    if (!onboardingReady || onboardingStep === 'choice' || onboardingStep === 'extract') return false;
+    if (onboardingStep === 'resume') return id === 'resume';
+    if (onboardingStep === 'profile') return activeSection === id && id !== 'resume';
+    return activeSection === id;
+  };
+
+  const rememberOnboardingStep = (step) => {
+    setOnboardingStep(step);
+    if (step) sessionStorage.setItem(studentOnboardingKey(session, 'step'), step);
+  };
+
+  const finishOnboarding = () => {
+    sessionStorage.setItem(studentOnboardingKey(session, 'done'), '1');
+    sessionStorage.removeItem(studentOnboardingKey(session, 'step'));
+    setOnboardingStep(null);
+    setActiveSection('profile');
+  };
+
+  const saveOnboardingProfile = async () => {
+    setIsSubmitting(true);
+    const payload = {
+      preferredName,
+      profilePhoto,
+      headline,
+      bio,
+      nationality,
+      country,
+      state: stateRegion,
+      city,
+      currentStatus,
+      careerInterests,
+      areasOfInterest,
+      languages,
+      education: educationList,
+      workExperience: workExperienceList,
+      projects: projectsList,
+      skills: skillsList,
+      credentials: credentialsList,
+      achievements: achievementsList,
+      media: mediaList,
+      links: linksList,
+      contacts: contactsState,
     };
-  }, [certificateIds]);
+    if (resumeCandidate) {
+      payload.resume = resumeCandidate;
+      payload.resumeFileName = resumeCandidate.fileName;
+    }
+    const saved = await onSaveToDb(payload);
+    setIsSubmitting(false);
+    if (!saved) return false;
+    if (resumeCandidate) setResumeData(resumeCandidate);
+    rememberOnboardingStep('resume');
+    setActiveSection('resume');
+    return true;
+  };
+
+  const applyExtractionToForm = (rows) => {
+    if (!onboardingApi) return;
+    const draft = onboardingApi.applyExtraction({
+      headline,
+      bio,
+      contacts: { email: contactsState.email, phone: contactsState.phone },
+      education: educationList,
+      workExperience: workExperienceList,
+      projects: projectsList,
+      skills: skillsList,
+      credentials: credentialsList,
+      achievements: achievementsList,
+      links: linksList,
+    }, rows);
+    setHeadline(draft.headline || '');
+    setBio(draft.bio || '');
+    setContactsState((current) => ({ ...current, email: draft.contacts.email || '', phone: draft.contacts.phone || '' }));
+    setEducationList(draft.education);
+    setWorkExperienceList(draft.workExperience);
+    setProjectsList(draft.projects);
+    setSkillsList(draft.skills);
+    setCredentialsList(draft.credentials);
+    setAchievementsList(draft.achievements);
+    setLinksList(draft.links);
+  };
 
   const sectionsList = [
     { id: 'profile', label: '1. Personal Profile' },
     { id: 'education', label: '2. Education' },
-    { id: 'projects', label: '3. Projects' },
-    { id: 'skills', label: '4. Skills' },
-    { id: 'credentials', label: '5. Credentials' },
-    { id: 'achievements', label: '6. Achievements' },
-    { id: 'resume', label: '7. Resume (Single Slot)' },
-    { id: 'media', label: '8. Media' },
+    { id: 'experience', label: '3. Work Experience & Internships' },
+    { id: 'projects', label: '4. Projects' },
+    { id: 'skills', label: '5. Skills' },
+    { id: 'credentials', label: '6. Credentials' },
+    { id: 'achievements', label: '7. Achievements' },
+    { id: 'resume', label: '8. Resume (Single Slot)' },
     { id: 'contacts', label: '9. Links & Contacts' },
   ];
 
@@ -385,6 +1029,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       accreditation: '',
       coursework: '',
       honors: '',
+      customFields: [],
     });
     setEduModalOpen(true);
   };
@@ -414,6 +1059,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       accreditation: item.accreditation || '',
       coursework: item.coursework || '',
       honors: item.honors || '',
+      customFields: item.customFields || [],
     });
     setEduModalOpen(true);
   };
@@ -449,6 +1095,70 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     }
   };
 
+  const handleOpenAddExperience = () => {
+    setEditingExperienceIdx(null);
+    setExperienceForm({
+      organization: '',
+      title: '',
+      experienceType: 'employment',
+      location: '',
+      startDate: '',
+      endDate: '',
+      isCurrent: false,
+      description: '',
+    });
+    setExperienceModalOpen(true);
+  };
+
+  const handleOpenEditExperience = (idx) => {
+    const item = workExperienceList[idx];
+    setEditingExperienceIdx(idx);
+    setExperienceForm({
+      organization: item.organization || item.company || '',
+      title: item.title || item.jobTitle || '',
+      experienceType: item.experienceType === 'internship' ? 'internship' : 'employment',
+      location: item.location || '',
+      startDate: item.startDate || '',
+      endDate: item.endDate || '',
+      isCurrent: Boolean(item.isCurrent),
+      description: item.description || '',
+    });
+    setExperienceModalOpen(true);
+  };
+
+  const handleSaveExperience = async () => {
+    if (!experienceForm.organization.trim() || !experienceForm.title.trim()) {
+      toast.push({ title: 'Validation Error', body: 'Organization and role title are required.', tone: 'error' });
+      return;
+    }
+    setIsSubmitting(true);
+    const entry = {
+      ...experienceForm,
+      organization: experienceForm.organization.trim(),
+      title: experienceForm.title.trim(),
+      endDate: experienceForm.isCurrent ? '' : experienceForm.endDate.trim(),
+      description: experienceForm.description.trim(),
+    };
+    const updatedList = editingExperienceIdx !== null
+      ? workExperienceList.map((item, idx) => idx === editingExperienceIdx ? { ...item, ...entry } : item)
+      : [...workExperienceList, { id: 'exp_' + Date.now(), ...entry }];
+    const success = await onSaveToDb({ workExperience: updatedList });
+    setIsSubmitting(false);
+    if (success) {
+      setWorkExperienceList(updatedList);
+      setExperienceModalOpen(false);
+    }
+  };
+
+  const handleDeleteExperience = async (idx) => {
+    const updatedList = workExperienceList.filter((_, index) => index !== idx);
+    const success = await onSaveToDb({ workExperience: updatedList });
+    if (success) {
+      setWorkExperienceList(updatedList);
+      toast.push({ title: 'Experience Removed', tone: 'info' });
+    }
+  };
+
   /* ---------------- Module 3 Handlers (Projects) ---------------- */
   const handleOpenAddProject = () => {
     setEditingProjIdx(null);
@@ -473,6 +1183,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       liveUrl: '',
       docsUrl: '',
       videoUrl: '',
+      assetId: '',
       isAiMl: false,
       dataset: '',
       algorithms: '',
@@ -506,6 +1217,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       liveUrl: item.liveUrl || item.link || '',
       docsUrl: item.docsUrl || '',
       videoUrl: item.videoUrl || '',
+      assetId: item.assetId || '',
       isAiMl: Boolean(item.aiDetails && (item.aiDetails.modelName || item.aiDetails.dataset)),
       dataset: item.aiDetails?.dataset || '',
       algorithms: item.aiDetails?.algorithms || '',
@@ -617,6 +1329,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       yearsExperience: 0,
       lastUsed: '',
       evidence: '',
+      customFields: [],
     });
     setSkillModalOpen(true);
   };
@@ -631,6 +1344,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       yearsExperience: item.yearsExperience || 0,
       lastUsed: item.lastUsed || '',
       evidence: item.evidence || '',
+      customFields: item.customFields || [],
     });
     setSkillModalOpen(true);
   };
@@ -711,7 +1425,17 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     }
     setIsSubmitting(true);
     const skillsArr = credForm.relatedSkills.split(',').map((s) => s.trim()).filter(Boolean);
-    const payload = { ...credForm, relatedSkills: skillsArr, verificationStatus: 'self-reported' };
+    const credlyUrl = canonicalCredlyBadgeUrl(credForm.verificationUrl);
+    const previous = editingCredIdx !== null ? credentialsList[editingCredIdx] : null;
+    const sameCredly = Boolean(previous && credlyUrl && canonicalCredlyBadgeUrl(previous.verificationUrl) === credlyUrl);
+    const payload = {
+      ...credForm,
+      verificationUrl: credlyUrl || credForm.verificationUrl.trim(),
+      relatedSkills: skillsArr,
+      verificationStatus: credlyUrl ? (sameCredly ? (previous.verificationStatus || 'pending') : 'pending') : 'self-reported',
+      verificationMethod: credlyUrl ? 'certificate-service' : 'self-reported',
+      certificateVerificationId: sameCredly ? (previous.certificateVerificationId || '') : '',
+    };
     let updatedList;
     if (editingCredIdx !== null) {
       updatedList = credentialsList.map((item, idx) =>
@@ -720,129 +1444,112 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     } else {
       updatedList = [...credentialsList, { id: 'crd_' + Date.now(), ...payload }];
     }
-    const saved = await onSaveToDb({ credentials: updatedList });
-    if (!saved) {
+    const success = await onSaveToDb({ credentials: updatedList });
+    if (!success) {
       setIsSubmitting(false);
       return;
     }
-    let nextList = window.OV.services.credentials.credentialsFromSave(updatedList, saved);
-    const verificationUrl = credForm.verificationUrl.trim();
-    toast.push({
-      title: 'Credential saved',
-      body: verificationUrl
-        ? 'Verification URL saved. Open Edit to see it again after a reload.'
-        : 'Credential record saved.',
-      tone: 'success',
-    });
-    const preparedUrl = verificationUrl
-      ? window.OV.services.credentials.classifyCertificateUrl(verificationUrl)
-      : null;
-    if (preparedUrl && !preparedUrl.ok) {
+    setCredentialsList(updatedList);
+    setCredModalOpen(false);
+    if (credlyUrl) {
+      const result = await verifyCredlyCertificate(credlyUrl);
       toast.push({
-        title: 'Automatic verification not submitted',
-        body: preparedUrl.message,
+        title: result.ok ? 'Certificate check' : 'Verification unavailable',
+        body: result.message,
+        tone: result.ok ? (result.status === 'VERIFIED' ? 'success' : 'info') : 'error',
+      });
+    } else if (credForm.verificationUrl.trim()) {
+      toast.push({
+        title: 'Saved as self-reported',
+        body: 'Only a Credly badge link can be checked by the certificate service.',
         tone: 'info',
       });
-    } else if (preparedUrl && preparedUrl.ok) {
-      try {
-        const result = await window.OV.services.credentials.submitCertificate(preparedUrl.url);
-        const certificate = result && result.certificate;
-        if (!certificate || !certificate.id || !certificate.status) {
-          throw new Error('Certificate verification returned an unexpected response.');
-        }
-        nextList = nextList.map((item) => (
-          String(item.verificationUrl || '').trim() === verificationUrl
-            ? { ...item, certificateVerificationId: certificate.id }
-            : item
-        ));
-        setCertificateDecisions((current) => ({ ...current, [certificate.id]: certificate }));
-        toast.push({
-          title: result.created ? 'Certificate submitted' : 'Certificate already submitted',
-          body: 'Verification status: ' + certificate.status,
-          tone: 'success',
-        });
-      } catch (error) {
-        toast.push({
-          title: 'Certificate not submitted',
-          body: error.message || 'Certificate verification is unavailable.',
-          tone: 'error',
-        });
-      }
     }
-    setCredentialsList(nextList);
     setIsSubmitting(false);
-    setCredModalOpen(false);
   };
 
-  const handleVerifyCertificate = async (credential, idx) => {
-    if (certificateLoadingId) return;
-    const prepared = window.OV.services.credentials.prepareCertificateSubmission(credential);
-    if (!prepared.ok) {
-      toast.push({
-        title: prepared.title,
-        body: prepared.message,
-        tone: 'error',
+  const verifyCredlyCertificate = async (url) => {
+    const token = studentAuthToken(session);
+    if (!token) {
+      return { ok: false, message: 'Please sign in to verify a certificate.' };
+    }
+    const headers = {
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    };
+    const api = studentApiBase();
+    try {
+      const submitted = await fetch(api + '/student/certificates', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ url }),
       });
+      const submittedBody = await submitted.json().catch(() => ({}));
+      if (!submitted.ok) {
+        return { ok: false, message: submittedBody.message || 'Certificate verification could not start.' };
+      }
+      const certificateId = submittedBody.certificate && submittedBody.certificate.id;
+      if (!certificateId) {
+        return { ok: false, message: 'The certificate service did not return a record.' };
+      }
+      const earnerEmail = String((contactsState && contactsState.email) || (session && session.user && session.user.email) || '').trim();
+      const verifyBody = /^[^@\s]+@[^@\s]+$/.test(earnerEmail) ? { earnerEmail } : {};
+      const checked = await fetch(api + '/student/certificates/' + certificateId + '/verify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(verifyBody),
+      });
+      const checkedBody = await checked.json().catch(() => ({}));
+      if (!checked.ok) {
+        return { ok: false, message: checkedBody.message || 'The certificate could not be checked.' };
+      }
+      const refreshed = await fetch(api + '/student/profile', {
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      const profileBody = await refreshed.json().catch(() => ({}));
+      if (refreshed.ok && profileBody.profile && onProfileReplaced) {
+        onProfileReplaced(profileBody.profile);
+      }
+      const status = checkedBody.certificate && checkedBody.certificate.status;
+      if (status === 'VERIFIED') {
+        return { ok: true, status, message: 'The issuer confirmed this credential. It is linked to your student identity.' };
+      }
+      if (status === 'UNVERIFIED') {
+        return { ok: true, status, message: 'The issuer did not confirm this credential.' };
+      }
+      return { ok: true, status, message: 'The check is still pending. You can run it again from this credential.' };
+    } catch (err) {
+      return { ok: false, message: 'Could not reach the certificate verification service.' };
+    }
+  };
+
+  const handleVerifyCredential = async (idx) => {
+    const item = credentialsList[idx];
+    const url = canonicalCredlyBadgeUrl(item && (item.verificationUrl || item.credentialUrl));
+    if (!url) {
+      toast.push({ title: 'Credly link required', body: 'Add a https://www.credly.com/badges/... link before verifying.', tone: 'error' });
       return;
     }
-    const url = prepared.url;
-    const cardKey = String(credential.certificateVerificationId || credential.id || credential._id || idx);
-    setCertificateLoadingId(cardKey);
-    try {
-      let id = String(credential.certificateVerificationId || '').trim();
-      if (!id) {
-        if (prepared.source === 'credentialUrl') {
-          const withUrl = credentialsList.map((item, itemIdx) => (
-            itemIdx === idx ? { ...item, verificationUrl: url } : item
-          ));
-          const saved = await onSaveToDb({ credentials: withUrl });
-          if (!saved) return;
-          setCredentialsList(withUrl);
-        }
-        const submitted = await window.OV.services.credentials.submitCertificate(url);
-        const created = submitted && submitted.certificate;
-        if (!created || !created.id) {
-          throw new Error('Certificate verification returned an unexpected response.');
-        }
-        id = created.id;
+    const credKey = String((item && (item.id || item._id)) || idx);
+    setVerifyingCredId(credKey);
+    if (String(item.verificationUrl || '').trim() !== url) {
+      const updatedList = credentialsList.map((entry, entryIndex) => (
+        entryIndex === idx ? { ...entry, verificationUrl: url } : entry
+      ));
+      const saved = await onSaveToDb({ credentials: updatedList });
+      if (!saved) {
+        setVerifyingCredId('');
+        return;
       }
-      setCredentialsList((current) => current.map((item, itemIdx) => (
-        itemIdx === idx
-          ? { ...item, certificateVerificationId: id, verificationUrl: item.verificationUrl || url }
-          : item
-      )));
-      const earnerEmail = String(earnerEmails[cardKey] || '').trim();
-      const result = await window.OV.services.credentials.verifyCertificate(id, earnerEmail);
-      const certificate = result && result.certificate;
-      if (!certificate || !certificate.status) {
-        throw new Error('Certificate verification returned an unexpected response.');
-      }
-      const display = window.OV.services.credentials.displayCertificateStatus(certificate);
-      setCertificateDecisions((current) => ({ ...current, [id]: certificate }));
-      if (typeof onRefreshProfile === 'function') {
-        await onRefreshProfile();
-      }
-      toast.push({
-        title: display.verified ? 'Credential verified' : 'Credential not verified',
-        body: display.label + '. ' + display.detail,
-        tone: display.verified ? 'success' : 'info',
-      });
-    } catch (error) {
-      const failedId = String(credential.certificateVerificationId || '');
-      if (failedId) {
-        setCertificateDecisions((current) => ({
-          ...current,
-          [failedId]: { ...(current[failedId] || {}), error: error.message || 'Certificate verification is unavailable.' },
-        }));
-      }
-      toast.push({
-        title: 'Verification unavailable',
-        body: error.message || 'Certificate verification is unavailable.',
-        tone: 'error',
-      });
-    } finally {
-      setCertificateLoadingId('');
+      setCredentialsList(updatedList);
     }
+    const result = await verifyCredlyCertificate(url);
+    setVerifyingCredId('');
+    toast.push({
+      title: result.ok ? 'Certificate check' : 'Verification unavailable',
+      body: result.message,
+      tone: result.ok ? (result.status === 'VERIFIED' ? 'success' : 'info') : 'error',
+    });
   };
 
   const handleDeleteCred = async (idx) => {
@@ -869,6 +1576,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       location: '',
       description: '',
       proofUrl: '',
+      customFields: [],
     });
     setAchModalOpen(true);
   };
@@ -888,6 +1596,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       location: item.location || '',
       description: item.description || '',
       proofUrl: item.proofUrl || '',
+      customFields: item.customFields || [],
     });
     setAchModalOpen(true);
   };
@@ -926,174 +1635,195 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
   /* ---------------- Module 7 Handlers (Resume — Single Slot) ---------------- */
   const handleResumeFileSelect = async (e) => {
     const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file || resumeBusyRef.current) return;
+    if (!file) return;
 
-    if (file.size === 0) {
-      setResumeExtractError('The uploaded PDF file is empty.');
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      toast.push({ title: 'Invalid File', body: 'Only PDF format is accepted for resumes.', tone: 'error' });
+      if (resumeFileRef.current) resumeFileRef.current.value = '';
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setResumeExtractError('The PDF exceeds the 10 MB limit.');
+      toast.push({ title: 'File Too Large', body: 'Resume must not exceed 10 MB.', tone: 'error' });
+      if (resumeFileRef.current) resumeFileRef.current.value = '';
       return;
     }
 
-    resumeBusyRef.current = true;
+    const token = studentAuthToken(session);
+    if (!token) {
+      toast.push({ title: 'Authentication missing', body: 'Please sign in before extracting a resume.', tone: 'error' });
+      if (resumeFileRef.current) resumeFileRef.current.value = '';
+      return;
+    }
+
     setResumeUploading(true);
-    setResumeExtractError('');
     try {
-      const review = await window.OV.services.credentials.extractResume(file);
-      setResumeReview(review);
-      setResumeReviewEdits({});
-      setResumeApplyError('');
-      toast.push({
-        title: 'Resume ready for review',
-        body: 'Nothing has been written to your profile.',
-        tone: 'info',
+      const resumeService = window.OV && window.OV.services && window.OV.services.resumeLlm;
+      if (!resumeService) throw new Error('Resume autofill is unavailable. Refresh the app and try again.');
+      const data = await resumeService.extract(file, token);
+      const metadata = {
+        fileName: file.name,
+        fileSize: file.size,
+        contentType: 'application/pdf',
+        storageKey: '',
+        uploadedAt: new Date().toISOString(),
+        resumeName: file.name.replace(/\.pdf$/i, ''),
+        targetRole: resumeRoleInput || 'Software Engineer',
+      };
+      if (onboardingStep === 'extract') {
+        if (!data.rows.length) {
+          toast.push({ title: 'No profile fields found', body: (data.warnings && data.warnings[0] && data.warnings[0].message) || 'The resume could not provide usable profile fields. Try another PDF or enter your information manually.', tone: 'error' });
+          return;
+        }
+        applyExtractionToForm(data.rows || []);
+        setResumeCandidate(metadata);
+        setResumeReview(null);
+        setResumeSelection({});
+        rememberOnboardingStep('profile');
+        setActiveSection('profile');
+        toast.push({ title: 'Resume read', body: 'The profile form is filled from the resume. Edit anything, then save and continue.', tone: 'success' });
+        return;
+      }
+      const existingProfile = studentProfileHasContent(studentProfile);
+      const nextSelection = {};
+      (data.rows || []).forEach((row) => {
+        const entryRows = (data.rows || []).filter((item) => item.section === row.section && item.entryIndex === row.entryIndex);
+        const current = resumeRowCurrentValue(studentProfile, row, entryRows);
+        const kind = resumeChangeKind(current, row.value);
+        const confident = row.confidence === 'high' || row.confidence === 'medium';
+        if (resumeRowSelectable(row, entryRows) && kind === 'new' && (existingProfile ? confident : true)) {
+          nextSelection[row.id] = true;
+        }
       });
-    } catch (error) {
-      const detail = error && error.message ? error.message : 'Resume extraction failed.';
-      const retryNote = /not retried automatically|Choose the PDF again/i.test(detail)
-        ? ''
-        : ' Choose the PDF again if you want to retry. It was not retried automatically.';
-      setResumeExtractError(detail + retryNote);
+      setResumeCandidate(metadata);
+      setResumeReview(data);
+      setResumeSelection(nextSelection);
+      setResumeSkillExtras({});
+      setResumeIssuers({});
+      toast.push({ title: 'Resume read', body: 'Review the extracted fields, then save the ones you want on your identity.', tone: 'success' });
+    } catch (err) {
+      toast.push({ title: 'Resume extraction failed', body: err.message || 'The resume extractor could not read this PDF.', tone: 'error' });
     } finally {
-      resumeBusyRef.current = false;
       setResumeUploading(false);
+      if (resumeFileRef.current) resumeFileRef.current.value = '';
     }
   };
 
-  const handleApplyResumeReview = async () => {
-    if (resumeBusyRef.current) return;
-    if (!resumeReview || !Array.isArray(resumeReview.sections)) return;
-    const rows = resumeReview.sections.flatMap((section) => section.rows);
-    const selected = rows.filter((row) => {
-      const state = reviewRowState(row);
-      return state.selected && (row.applicable || row.section === 'skills');
+  const handleToggleResumeRow = (row, entryRows, checked) => {
+    setResumeSelection((current) => {
+      const next = { ...current, [row.id]: checked };
+      if (!checked) return next;
+      const required = row.section === 'education'
+        ? ['institution', 'degree']
+        : row.section === 'socialLinks'
+          ? ['platform', 'url']
+          : row.section === 'projects'
+            ? ['name']
+            : [];
+      required.forEach((field) => {
+        const match = entryRows.find((item) => item.field === field && resumeRowSelectable(item, entryRows));
+        if (match) next[match.id] = true;
+      });
+      return next;
     });
-    if (selected.length === 0) {
-      setResumeApplyError('Select at least one field the profile can store.');
-      return;
-    }
+  };
+
+  const handleApplyResume = async () => {
+    if (!resumeReview || !resumeReview.reviewId) return;
     const groups = new Map();
-    selected.forEach((row) => {
+    (resumeReview.rows || []).forEach((row) => {
+      if (!resumeSelection[row.id]) return;
+      const entryRows = (resumeReview.rows || []).filter((item) => item.section === row.section && item.entryIndex === row.entryIndex);
+      if (!resumeRowSelectable(row, entryRows)) return;
       const key = row.section + ':' + row.entryIndex;
       if (!groups.has(key)) {
         groups.set(key, { section: row.section, index: row.entryIndex, fields: [] });
       }
       const group = groups.get(key);
-      group.fields.push(row.field);
-      const edit = resumeReviewEdits[row.id] || {};
-      if (row.section === 'skills') {
-        group.category = edit.category;
-        group.proficiency = edit.proficiency;
-      }
-      if (row.section === 'credentials') {
-        group.issuer = (resumeReviewEdits['issuer:' + row.entryIndex] || {}).issuer;
-      }
+      if (!group.fields.includes(row.field)) group.fields.push(row.field);
     });
+    const selections = [];
     for (const group of groups.values()) {
-      if (group.section === 'skills' && (!group.category || !group.proficiency)) {
-        setResumeApplyError('Choose a category and proficiency for each selected skill.');
-        return;
-      }
-      if (group.section === 'credentials' && (!group.issuer || !String(group.issuer).trim())) {
-        setResumeApplyError('Enter an issuer for each selected credential. It stays self-reported.');
-        return;
-      }
-      if (group.section === 'education' && (!group.fields.includes('institution') || !group.fields.includes('degree'))) {
-        setResumeApplyError('Select both the institution and the degree for an education entry.');
-        return;
-      }
-      if (group.section === 'socialLinks' && (!group.fields.includes('platform') || !group.fields.includes('url'))) {
-        setResumeApplyError('Select both the platform and the URL for a social link.');
-        return;
-      }
-    }
-    resumeBusyRef.current = true;
-    setResumeApplying(true);
-    setResumeApplyError('');
-    let applied = false;
-    try {
-      await window.OV.services.credentials.applyResumeReview({
-        reviewId: resumeReview.reviewId,
-        selections: [...groups.values()].map((group) => {
-          const item = { section: group.section, index: group.index, fields: group.fields };
-          if (group.category) item.category = group.category;
-          if (group.proficiency) item.proficiency = group.proficiency;
-          if (group.issuer) item.issuer = String(group.issuer).trim();
-          return item;
-        }),
+      const entryRows = (resumeReview.rows || []).filter((item) => item.section === group.section && item.entryIndex === group.index);
+      const required = group.section === 'education'
+        ? ['institution', 'degree']
+        : group.section === 'experience'
+          ? ['company', 'title']
+        : group.section === 'socialLinks'
+          ? ['platform', 'url']
+          : group.section === 'projects'
+            ? ['name']
+            : [];
+      required.forEach((field) => {
+        const match = entryRows.find((item) => item.field === field && resumeRowSelectable(item, entryRows));
+        if (match && !group.fields.includes(field)) group.fields.push(field);
       });
-      applied = true;
-      setResumeReview(null);
-      setResumeReviewEdits({});
-    } catch (error) {
-      const code = error && typeof error.code === 'string' ? error.code : '';
-      if (code === 'http_404') {
-        setResumeReview(null);
-        setResumeReviewEdits({});
-        setResumeApplyError(error.message || 'This review expired or is no longer available. Choose the PDF again to start a new extraction.');
-      } else if (!code) {
-        setResumeApplyError('The apply request did not finish, so it was not submitted again. Your selections are still here.');
-      } else if (code === 'http_409') {
-        setResumeApplyError(error.message || 'The profile changed after this review. Your selections are still here.');
-      } else {
-        setResumeApplyError((error && error.message) || 'The resume review could not be applied. Your selections are still here.');
+      if (group.section === 'skills') {
+        const extra = resumeSkillExtras[group.index] || { category: 'Other Skills', proficiency: 'Intermediate' };
+        group.category = extra.category;
+        group.proficiency = extra.proficiency;
       }
-    } finally {
-      resumeBusyRef.current = false;
-      setResumeApplying(false);
+      if (group.section === 'credentials') {
+        const issuer = String(resumeIssuers[group.index] || '').trim();
+        if (!issuer) {
+          toast.push({ title: 'Issuer required', body: 'Add an issuer before saving a certificate found on the resume.', tone: 'error' });
+          return;
+        }
+        group.issuer = issuer;
+      }
+      selections.push(group);
     }
-    if (!applied) return;
+    if (selections.length === 0) {
+      toast.push({ title: 'Nothing selected', body: 'Choose at least one field the profile can store.', tone: 'error' });
+      return;
+    }
+    const token = studentAuthToken(session);
+    if (!token) {
+      toast.push({ title: 'Authentication missing', body: 'Please sign in before saving extracted fields.', tone: 'error' });
+      return;
+    }
+    setResumeApplying(true);
     try {
-      if (onRefreshProfile) await onRefreshProfile();
+      const resumeService = window.OV && window.OV.services && window.OV.services.resumeLlm;
+      if (!resumeService) throw new Error('Resume review is unavailable. Refresh the app and try again.');
+      const data = await resumeService.apply(resumeReview.reviewId, selections, token);
+      if (data.profile && onProfileReplaced) onProfileReplaced(data.profile);
+      if (resumeCandidate) {
+        const savedResume = await onSaveToDb({ resume: resumeCandidate, resumeFileName: resumeCandidate.fileName });
+        if (savedResume) setResumeData(resumeCandidate);
+        setResumeCandidate(null);
+      }
+      const skipped = Array.isArray(data.skipped) ? data.skipped.length : 0;
       toast.push({
-        title: 'Profile updated',
-        body: 'Selected resume fields were added. Credentials remain self-reported.',
+        title: studentProfileHasContent(studentProfile) ? 'Selected changes applied' : 'Profile saved',
+        body: skipped > 0
+          ? 'Approved resume fields were saved. ' + skipped + ' already matched your profile.'
+          : 'Approved resume fields were saved. Unchecked fields were left unchanged.',
         tone: 'success',
       });
-    } catch {
-      toast.push({
-        title: 'Profile updated',
-        body: 'The selected fields were saved. Refresh the page if the profile does not show them yet.',
-        tone: 'info',
-      });
+      setResumeReview(null);
+      setResumeSelection({});
+    } catch (err) {
+      toast.push({ title: 'Could not save fields', body: err.message || 'The extracted fields were not saved.', tone: 'error' });
+    } finally {
+      setResumeApplying(false);
     }
   };
 
   const handleDiscardResumeReview = async () => {
-    if (resumeBusyRef.current) return;
     const reviewId = resumeReview && resumeReview.reviewId;
-    if (!reviewId) {
-      setResumeReview(null);
-      setResumeReviewEdits({});
-      return;
-    }
+    const token = studentAuthToken(session);
+    setResumeReview(null);
+    setResumeSelection({});
+    setResumeSkillExtras({});
+    setResumeIssuers({});
+    setResumeCandidate(null);
+    if (!reviewId || !token) return;
     try {
-      await window.OV.services.credentials.discardResumeReview(reviewId);
-      setResumeReview(null);
-      setResumeReviewEdits({});
-      setResumeExtractError('');
-      setResumeApplyError('');
-    } catch (error) {
-      setResumeApplyError((error && error.message) || 'The review could not be closed. Your selections are still here.');
+      const resumeService = window.OV && window.OV.services && window.OV.services.resumeLlm;
+      if (resumeService) await resumeService.discard(reviewId, token);
+    } catch (err) {
+      // The local review is already closed. A failed discard only leaves it to expire on the server.
     }
-  };
-
-  const reviewRowState = (row) => {
-    const edit = resumeReviewEdits[row.id] || {};
-    return {
-      selected: edit.selected !== undefined ? edit.selected : Boolean(row.applicable),
-      value: row.value,
-    };
-  };
-
-  const updateReviewRow = (row, patch) => {
-    setResumeReviewEdits((current) => {
-      const edit = current[row.id] || {};
-      return { ...current, [row.id]: { ...edit, ...patch } };
-    });
   };
 
   const handleRemoveResume = async () => {
@@ -1107,67 +1837,6 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     if (success) {
       setResumeData(null);
       toast.push({ title: 'Resume Removed', body: 'Single resume slot is now empty.', tone: 'info' });
-    }
-  };
-
-  /* ---------------- Module 8 Handlers (Media) ---------------- */
-  const handleOpenAddMedia = () => {
-    setEditingMediaIdx(null);
-    setMediaForm({
-      title: '',
-      mediaUrl: '',
-      mediaType: 'image',
-      category: 'project',
-      description: '',
-      altText: '',
-      isFeatured: false,
-    });
-    setMediaModalOpen(true);
-  };
-
-  const handleOpenEditMedia = (idx) => {
-    setEditingMediaIdx(idx);
-    const item = mediaList[idx];
-    setMediaForm({
-      title: item.title || '',
-      mediaUrl: item.mediaUrl || item.url || '',
-      mediaType: item.mediaType || 'image',
-      category: item.category || 'project',
-      description: item.description || '',
-      altText: item.altText || '',
-      isFeatured: Boolean(item.isFeatured),
-    });
-    setMediaModalOpen(true);
-  };
-
-  const handleSaveMediaModal = async () => {
-    if (!mediaForm.title.trim() || !mediaForm.mediaUrl.trim()) {
-      toast.push({ title: 'Validation Error', body: 'Title and Media URL are required.', tone: 'error' });
-      return;
-    }
-    setIsSubmitting(true);
-    let updatedList;
-    if (editingMediaIdx !== null) {
-      updatedList = mediaList.map((item, idx) =>
-        idx === editingMediaIdx ? { ...item, ...mediaForm } : item
-      );
-    } else {
-      updatedList = [...mediaList, { id: 'med_' + Date.now(), ...mediaForm, displayOrder: mediaList.length }];
-    }
-    const success = await onSaveToDb({ media: updatedList });
-    setIsSubmitting(false);
-    if (success) {
-      setMediaList(updatedList);
-      setMediaModalOpen(false);
-    }
-  };
-
-  const handleDeleteMedia = async (idx) => {
-    const updatedList = mediaList.filter((_, i) => i !== idx);
-    const success = await onSaveToDb({ media: updatedList });
-    if (success) {
-      setMediaList(updatedList);
-      toast.push({ title: 'Media Item Removed', tone: 'info' });
     }
   };
 
@@ -1240,51 +1909,158 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
     }
   };
 
+  const studentCustomRecords = (sectionId) => {
+    const lists = {
+      education: educationList.map((item) => ({ id: String(item.id || item._id || ""), title: item.institution || "Education" })),
+      projects: projectsList.map((item) => ({ id: String(item.id || item._id || ""), title: item.title || "Project" })),
+      skills: skillsList.map((item) => ({ id: String(item.id || item._id || ""), title: item.name || "Skill" })),
+      credentials: credentialsList.map((item) => ({ id: String(item.id || item._id || ""), title: item.title || "Credential" })),
+      achievements: achievementsList.map((item) => ({ id: String(item.id || item._id || ""), title: item.title || "Achievement" })),
+      media: mediaList.map((item) => ({ id: String(item.id || item._id || ""), title: item.title || "Media" })),
+      links: linksList.map((item) => ({ id: String(item.id || item._id || ""), title: item.platform || "Link" })),
+    };
+    return lists[sectionId] || [];
+  };
+
+  const renderRecordFields = (sectionId, record) => {
+    if (!window.RecordLinkedFields) return null;
+    const recordId = String((record && (record.id || record._id)) || "");
+    if (!recordId) return null;
+    return (
+      <RecordLinkedFields
+        identity="student"
+        sectionId={sectionId}
+        recordId={recordId}
+        layout={customLayout}
+        records={studentCustomRecords(sectionId)}
+        disabled={isSubmitting}
+        onChange={setCustomLayout}
+      />
+    );
+  };
+
+  const saveStudentCustomLayout = async (next, sectionId) => {
+    setCustomLayout(next);
+    const payload = { customLayout: next };
+    if (sectionId === "education") payload.education = educationList;
+    if (sectionId === "projects") payload.projects = projectsList;
+    if (sectionId === "skills") payload.skills = skillsList;
+    if (sectionId === "credentials") payload.credentials = credentialsList;
+    if (sectionId === "achievements") payload.achievements = achievementsList;
+    if (sectionId === "media") payload.media = mediaList;
+    if (sectionId === "links") payload.links = linksList;
+    if (sectionId === "contacts") payload.contacts = contactsState;
+    if (sectionId === "resume") payload.resume = resumeData;
+    return onSaveToDb(payload);
+  };
+
   return (
     <div style={{ display: 'grid', gap: 24 }}>
-      {profileError && (
-        <EmptyState
-          title="Student profile unavailable"
-          body={profileError}
-          action={<Button size="sm" variant="primary" onClick={() => onRetryProfile && onRetryProfile()}>Load profile</Button>}
-        />
-      )}
-      {loadingProfile && !studentProfile && !profileError && (
-        <p className="muted" style={{ margin: 0 }}>Loading your student profile…</p>
-      )}
-
+      <input
+        type="file"
+        accept="application/pdf,.pdf"
+        ref={resumeFileRef}
+        style={{ display: 'none' }}
+        onChange={handleResumeFileSelect}
+      />
       {/* Page Header */}
       <div>
-        <span className="eyebrow" style={{ color: 'var(--accent)', fontSize: 12 }}>Domain Architecture</span>
+        <span className="eyebrow" style={{ color: 'var(--accent-text)', fontSize: 12 }}>
+          {onboardingStep ? 'Student onboarding' : 'Domain Architecture'}
+        </span>
         <h1 className="h-card" style={{ fontSize: 32, margin: '4px 0 6px' }}>Student Identity</h1>
         <p className="muted" style={{ fontSize: 15, margin: 0 }}>
-          Manage all nine verified profile sections that shape your admissions, internship, and research views.
+          {onboardingStep === 'choice' && 'Choose how you want to start your student profile.'}
+          {onboardingStep === 'extract' && 'Upload a PDF resume. You can edit every field before it is saved.'}
+          {onboardingStep === 'profile' && 'Review the profile, edit any field, then save and continue.'}
+          {onboardingStep === 'resume' && 'Your profile is saved. Keep this resume or replace it.'}
+          {!onboardingStep && 'Manage all nine verified profile sections that shape your admissions, internship, and research views.'}
         </p>
       </div>
 
+      {onboardingStep && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} aria-label="Onboarding progress">
+          {[
+            ['choice', '1. Choose'],
+            ['profile', '2. Profile'],
+            ['resume', '3. Resume'],
+          ].map(([id, label]) => {
+            const current = onboardingStep === id || (id === 'profile' && onboardingStep === 'extract');
+            return (
+              <span key={id} className="badge" style={{ fontSize: 12, opacity: current ? 1 : 0.55 }}>{label}</span>
+            );
+          })}
+        </div>
+      )}
+
+      {onboardingStep === 'choice' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+          <window.SpecularButton
+            type="button"
+            className="glass"
+            onClick={() => rememberOnboardingStep('extract')}
+            style={{ textAlign: 'left', padding: 24, borderRadius: 20, border: '1px solid var(--line)', cursor: 'pointer', background: 'var(--glass)' }}
+          >
+            <h2 style={{ fontSize: 20, margin: '0 0 8px' }}>Upload Resume</h2>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Read a PDF and fill the profile form. You can correct every field before saving.</p>
+          </window.SpecularButton>
+          <window.SpecularButton
+            type="button"
+            className="glass"
+            onClick={() => { rememberOnboardingStep('profile'); setActiveSection('profile'); }}
+            style={{ textAlign: 'left', padding: 24, borderRadius: 20, border: '1px solid var(--line)', cursor: 'pointer', background: 'var(--glass)' }}
+          >
+            <h2 style={{ fontSize: 20, margin: '0 0 8px' }}>Enter Manually</h2>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>Start with an empty profile. A resume is not required.</p>
+          </window.SpecularButton>
+        </div>
+      )}
+
+      {onboardingStep === 'extract' && (
+        <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 14 }}>
+          <h2 style={{ fontSize: 20, margin: 0 }}>Upload Resume</h2>
+          <p className="muted" style={{ margin: 0, fontSize: 14 }}>PDF only, up to 10 MB. Extraction fills the form and does not save until you continue.</p>
+          {resumeUploading && <p className="muted" style={{ margin: 0 }}>Reading the PDF…</p>}
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Button variant="primary" loading={resumeUploading} onClick={() => resumeFileRef.current && resumeFileRef.current.click()}>Choose PDF Resume</Button>
+            <Button variant="ghost" disabled={resumeUploading} onClick={() => rememberOnboardingStep('choice')}>Back</Button>
+            <Button variant="ghost" disabled={resumeUploading} onClick={() => { rememberOnboardingStep('profile'); setActiveSection('profile'); }}>Enter Manually</Button>
+          </div>
+        </section>
+      )}
+
+      {studentDraftNotice === "unsaved" ? (
+        <p role="status" style={{ margin: 0 }}>Unsaved edits for this account were restored. They are not published.</p>
+      ) : null}
+      {studentDraftNotice === "stale" ? (
+        <p role="status" style={{ margin: 0 }}>The saved profile changed on the server. Older browser edits were not applied.</p>
+      ) : null}
+
       {/* 9 Section Tabs */}
+      {onboardingReady && onboardingStep !== 'choice' && onboardingStep !== 'extract' && onboardingStep !== 'resume' && (
       <div
         className="glass"
         style={{
-          padding: '6px',
+          padding: '6px 6px 6px 10px',
           borderRadius: 16,
           display: 'flex',
           gap: 6,
           overflowX: 'auto',
           scrollbarWidth: 'none',
+          flexWrap: 'wrap',
         }}
       >
-        {sectionsList.map((sec) => {
+        {sectionsList.filter((sec) => onboardingStep !== 'profile' || sec.id !== 'resume').map((sec) => {
           const isCurrent = activeSection === sec.id;
           return (
-            <button
+            <window.SpecularButton
               key={sec.id}
               onClick={() => handleSelectSection(sec.id)}
               className="tab"
               style={{
                 borderRadius: 12,
-                padding: '8px 14px',
-                fontSize: 13,
+                padding: '7px 10px',
+                fontSize: 12,
                 fontWeight: isCurrent ? 600 : 500,
                 color: isCurrent ? 'var(--text-1)' : 'var(--text-2)',
                 background: isCurrent ? 'color-mix(in oklab, var(--primary) 22%, var(--glass))' : 'transparent',
@@ -1294,21 +2070,34 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               }}
             >
               {sec.label}
-            </button>
+            </window.SpecularButton>
           );
         })}
       </div>
+      )}
+
+      {(onboardingStep === 'profile' || onboardingStep === 'resume') && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Button variant="ghost" onClick={() => rememberOnboardingStep(onboardingApi ? onboardingApi.goBack(onboardingStep) : 'choice')}>Back</Button>
+          {onboardingStep === 'profile' && (
+            <Button variant="primary" loading={isSubmitting} onClick={saveOnboardingProfile}>Save & Continue</Button>
+          )}
+          {onboardingStep === 'resume' && (
+            <Button variant="primary" onClick={finishOnboarding}>Continue</Button>
+          )}
+        </div>
+      )}
 
       {/* -------------------------------------------------------------
           MODULE 1: Personal Profile
           ------------------------------------------------------------- */}
-      {activeSection === 'profile' && (
+      {showModule('profile') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 24 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <h2 className="h-sub" style={{ fontSize: 20, margin: 0 }}>Personal Profile</h2>
               <p className="muted" style={{ fontSize: 14, margin: '4px 0 0' }}>
-                Basic student identity, bio, location, and career focus.
+                Basic student identity, bio, location, and career focus. Unsaved edits stay in this browser until you save. Languages, nationality, interests, and current status are kept even when this template does not show them publicly.
               </p>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1348,17 +2137,12 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               placeholder="e.g. Computer Science Student | Machine Learning Enthusiast"
             />
 
-            <div className="field">
-              <label className="field-label">Academic Bio</label>
-              <textarea
-                className="input"
-                rows={4}
-                style={{ height: 'auto', padding: 14 }}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Write a brief overview of your academic focus and research interests..."
-              />
-            </div>
+            <EditorRichText
+              label="Academic Bio"
+              value={bio}
+              onChange={setBio}
+              placeholder="Write a brief overview of your academic focus and research interests..."
+            />
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
               <Select
@@ -1375,23 +2159,28 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   { value: 'open-to-opportunities', label: 'Open to Opportunities' },
                 ]}
               />
-              <Input
-                label="City"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Cambridge"
-              />
-              <Input
-                label="State / Region"
-                value={stateRegion}
-                onChange={(e) => setStateRegion(e.target.value)}
-                placeholder="e.g. MA"
-              />
-              <Input
+              <IdentitySuggestionInput
                 label="Country"
                 value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                placeholder="e.g. USA"
+                onChange={(value) => { setCountry(value); setStateRegion(''); setCity(''); }}
+                loadOptions={loadIdentityCountries}
+                placeholder="e.g. United States"
+              />
+              <IdentitySuggestionInput
+                label="State / Region"
+                value={stateRegion}
+                onChange={setStateRegion}
+                loadOptions={(query) => loadIdentityStates(country, query)}
+                placeholder="e.g. MA"
+                hint={country ? 'Choose a suggestion or enter any state or region.' : 'Select a country first to see state / region suggestions.'}
+              />
+              <IdentitySuggestionInput
+                label="City"
+                value={city}
+                onChange={setCity}
+                loadOptions={(query) => loadIdentityCities(country, stateRegion, query)}
+                placeholder="e.g. Cambridge"
+                hint={country && stateRegion ? 'Choose a suggestion or keep typing your own city.' : 'Select a country and state / region first to see city suggestions.'}
               />
             </div>
 
@@ -1411,14 +2200,14 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                     }}
                   >
                     {interest}
-                    <button
+                    <window.SpecularButton
                       type="button"
                       onClick={() => handleRemoveCareerInterest(idx)}
                       style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                       aria-label="Remove interest"
                     >
                       <Icon.x width="12" height="12" />
-                    </button>
+                    </window.SpecularButton>
                   </span>
                 ))}
               </div>
@@ -1441,7 +2230,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                 {['Software Engineering', 'AI/ML', 'Data Science', 'Cybersecurity', 'Cloud Computing', 'Backend Development', 'DevOps'].map((sugg) => (
-                  <button
+                  <window.SpecularButton
                     key={sugg}
                     type="button"
                     onClick={() => handleAddCareerInterest(sugg)}
@@ -1449,7 +2238,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                     style={{ cursor: 'pointer', background: 'transparent', border: '1px solid var(--line)' }}
                   >
                     + {sugg}
-                  </button>
+                  </window.SpecularButton>
                 ))}
               </div>
             </div>
@@ -1461,9 +2250,9 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                 {languages.map((l, idx) => (
                   <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'color-mix(in oklab, var(--glass) 60%, transparent)', padding: '6px 12px', borderRadius: 10 }}>
                     <span style={{ fontSize: 13.5 }}><strong>{l.language}</strong> — <span className="muted">{l.proficiency}</span></span>
-                    <button type="button" onClick={() => handleRemoveLanguage(idx)} className="icon-btn" style={{ width: 26, height: 26 }}>
+                    <window.SpecularButton type="button" onClick={() => handleRemoveLanguage(idx)} className="icon-btn" style={{ width: 26, height: 26 }}>
                       <Icon.x width="12" height="12" />
-                    </button>
+                    </window.SpecularButton>
                   </div>
                 ))}
               </div>
@@ -1475,17 +2264,18 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   onChange={(e) => setNewLang({ ...newLang, language: e.target.value })}
                   style={{ flex: 2 }}
                 />
-                <select
-                  className="select"
+                <Select
+                  fieldClassName="identity-inline-select"
+                  className="identity-language-select"
                   value={newLang.proficiency}
                   onChange={(e) => setNewLang({ ...newLang, proficiency: e.target.value })}
-                  style={{ flex: 1 }}
-                >
-                  <option value="basic">Basic</option>
-                  <option value="conversational">Conversational</option>
-                  <option value="fluent">Fluent</option>
-                  <option value="native">Native</option>
-                </select>
+                  options={[
+                    { value: 'basic', label: 'Basic' },
+                    { value: 'conversational', label: 'Conversational' },
+                    { value: 'fluent', label: 'Fluent' },
+                    { value: 'native', label: 'Native' },
+                  ]}
+                />
                 <Button type="button" variant="glass" size="sm" onClick={handleAddLanguage}>
                   Add Language
                 </Button>
@@ -1502,7 +2292,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 2: Education (Canonical Source of Truth)
           ------------------------------------------------------------- */}
-      {activeSection === 'education' && (
+      {showModule('education') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -1537,7 +2327,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                         <span className="badge" style={{ textTransform: 'capitalize', fontSize: 11 }}>
                           {edu.institutionType ? edu.institutionType.replace('_', ' ') : 'University'}
                         </span>
-                        <span className="badge badge-verified" style={{ fontSize: 11 }}>
+                        <span className={`badge ${verificationTone(edu.verificationStatus)}`} style={{ fontSize: 11 }}>
                           {edu.verificationStatus || 'Self-reported'}
                         </span>
                       </div>
@@ -1558,7 +2348,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       <Button size="sm" variant="ghost" onClick={() => handleOpenEditEdu(idx)}>
                         <StudentIcons.edit /> Edit
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDeleteEdu(idx)} style={{ color: '#ef4444' }}>
+                      <Button size="sm" variant="ghost" onClick={() => handleDeleteEdu(idx)} style={{ color: 'var(--accent-text)' }}>
                         <StudentIcons.trash /> Delete
                       </Button>
                     </div>
@@ -1567,7 +2357,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   {/* Badges for GPA, coursework, honors */}
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 4 }}>
                     {edu.gpa && (
-                      <span className="badge badge-verified" style={{ fontSize: 12 }}>
+                      <span className="badge badge-primary" style={{ fontSize: 12 }}>
                         GPA: {edu.gpa} {edu.gpaScale ? `(${edu.gpaScale} scale)` : ''}
                       </span>
                     )}
@@ -1587,9 +2377,71 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                     </p>
                   )}
                   {edu.honors && (
-                    <p style={{ fontSize: 12.5, margin: 0, color: 'var(--accent)' }}>
+                    <p style={{ fontSize: 12.5, margin: 0, color: 'var(--accent-text)' }}>
                       <strong>Honors:</strong> {edu.honors}
                     </p>
+                  )}
+                  {renderRecordFields('education', edu)}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* -------------------------------------------------------------
+          MODULE 3: Work Experience & Internships
+          ------------------------------------------------------------- */}
+      {showModule('experience') && (
+        <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <div>
+              <h2 className="h-sub" style={{ fontSize: 20, margin: 0 }}>Work Experience & Internships</h2>
+              <p className="muted" style={{ fontSize: 13.5, margin: '2px 0 0' }}>
+                Add roles and internships to your identity. Published experience can be used by portfolio templates that support it.
+              </p>
+            </div>
+            <Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddExperience}>
+              + Add Experience
+            </Button>
+          </div>
+
+          {workExperienceList.length === 0 ? (
+            <EmptyState
+              title="No Work Experience Added Yet"
+              body="Add an employment role or internship. Your existing portfolio templates remain unchanged."
+              action={<Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddExperience}>Add Experience</Button>}
+            />
+          ) : (
+            <div style={{ display: 'grid', gap: 14 }}>
+              {workExperienceList.map((item, idx) => (
+                <div key={item.id || item._id || idx} className="glass" style={{ padding: 20, borderRadius: 16, border: '1px solid var(--line)', display: 'grid', gap: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10 }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <h4 style={{ fontSize: 18, margin: 0 }}>{item.title || item.jobTitle}</h4>
+                        <span className="badge" style={{ textTransform: 'capitalize', fontSize: 11 }}>
+                          {(item.experienceType || 'employment').replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <p className="muted" style={{ fontSize: 14, margin: '4px 0 0' }}>
+                        {item.organization || item.company}{item.location ? ` · ${item.location}` : ''}
+                      </p>
+                      <p className="faint" style={{ fontSize: 12.5, margin: '4px 0 0' }}>
+                        {item.startDate || 'Start date not set'} — {item.isCurrent ? 'Present' : item.endDate || 'End date not set'}
+                      </p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Button size="sm" variant="ghost" onClick={() => handleOpenEditExperience(idx)}>
+                        <StudentIcons.edit /> Edit
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleDeleteExperience(idx)} style={{ color: 'var(--accent-text)' }}>
+                        <StudentIcons.trash /> Delete
+                      </Button>
+                    </div>
+                  </div>
+                  {item.description && (
+                    <p style={{ fontSize: 13, margin: 0, whiteSpace: 'pre-wrap', color: 'var(--text-2)' }}>{item.description}</p>
                   )}
                 </div>
               ))}
@@ -1599,9 +2451,9 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       )}
 
       {/* -------------------------------------------------------------
-          MODULE 3: Projects
+          MODULE 4: Projects
           ------------------------------------------------------------- */}
-      {activeSection === 'projects' && (
+      {showModule('projects') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -1639,7 +2491,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       <Button size="sm" variant="ghost" onClick={() => handleOpenEditProject(idx)}>
                         <StudentIcons.edit /> Edit
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDeleteProject(idx)} style={{ color: '#ef4444' }}>
+                      <Button size="sm" variant="ghost" onClick={() => handleDeleteProject(idx)} style={{ color: 'var(--accent-text)' }}>
                         <StudentIcons.trash /> Delete
                       </Button>
                     </div>
@@ -1655,7 +2507,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                     </p>
                   )}
                   {p.metricsResults && (
-                    <p style={{ fontSize: 13, margin: 0, color: 'var(--accent)' }}>
+                    <p style={{ fontSize: 13, margin: 0, color: 'var(--accent-text)' }}>
                       <strong>Metrics & Impact:</strong> {p.metricsResults}
                     </p>
                   )}
@@ -1677,21 +2529,22 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   {/* Links */}
                   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 4 }}>
                     {(p.repoUrl || (p.link && p.link.includes('github'))) && (
-                      <a href={p.repoUrl || p.link} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none' }}>
+                      <a href={p.repoUrl || p.link} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent-text)', textDecoration: 'none' }}>
                         Source Code ↗
                       </a>
                     )}
                     {p.liveUrl && (
-                      <a href={p.liveUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none' }}>
+                      <a href={p.liveUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent-text)', textDecoration: 'none' }}>
                         Live Demo ↗
                       </a>
                     )}
                     {p.docsUrl && (
-                      <a href={p.docsUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none' }}>
+                      <a href={p.docsUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent-text)', textDecoration: 'none' }}>
                         Documentation ↗
                       </a>
                     )}
                   </div>
+                  {renderRecordFields('projects', p)}
                 </div>
               ))}
             </div>
@@ -1702,7 +2555,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 4: Skills
           ------------------------------------------------------------- */}
-      {activeSection === 'skills' && (
+      {showModule('skills') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -1731,7 +2584,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   .filter((s) => (s.category || 'Other Skills') === categoryName);
                 return (
                   <div key={categoryName} style={{ display: 'grid', gap: 10 }}>
-                    <h4 style={{ fontSize: 15, margin: 0, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+                    <h4 style={{ fontSize: 15, margin: 0, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '.06em' }}>
                       {categoryName}
                     </h4>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -1742,12 +2595,12 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                           style={{
                             padding: '8px 14px',
                             borderRadius: 14,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
+                            display: 'grid',
+                            gap: 8,
                             border: '1px solid var(--line)',
                           }}
                         >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <div>
                             <strong style={{ fontSize: 13.5, display: 'block' }}>{sk.name}</strong>
                             <span className="faint" style={{ fontSize: 11.5 }}>
@@ -1755,23 +2608,25 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                             </span>
                           </div>
                           <div style={{ display: 'flex', gap: 4 }}>
-                            <button
+                            <window.SpecularButton
                               onClick={() => handleOpenEditSkill(sk.originalIdx)}
                               className="icon-btn"
                               style={{ width: 24, height: 24 }}
                               title="Edit skill"
                             >
                               <StudentIcons.edit width="12" height="12" />
-                            </button>
-                            <button
+                            </window.SpecularButton>
+                            <window.SpecularButton
                               onClick={() => handleDeleteSkill(sk.originalIdx)}
                               className="icon-btn"
-                              style={{ width: 24, height: 24, color: '#ef4444' }}
+                              style={{ width: 24, height: 24, color: 'var(--accent-text)' }}
                               title="Delete skill"
                             >
                               <StudentIcons.trash width="12" height="12" />
-                            </button>
+                            </window.SpecularButton>
                           </div>
+                          </div>
+                          {renderRecordFields('skills', sk)}
                         </div>
                       ))}
                     </div>
@@ -1786,13 +2641,13 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 5: Credentials
           ------------------------------------------------------------- */}
-      {activeSection === 'credentials' && (
+      {showModule('credentials') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <h2 className="h-sub" style={{ fontSize: 20, margin: 0 }}>Academic Credentials & Certifications</h2>
               <p className="muted" style={{ fontSize: 13.5, margin: '2px 0 0' }}>
-                Course completion certificates, professional licenses, and verified accreditations.
+                Course completion certificates, professional licenses, and verified accreditations. A Credly badge link is checked by the certificate service.
               </p>
             </div>
             <Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddCred}>
@@ -1803,7 +2658,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
           {credentialsList.length === 0 ? (
             <EmptyState
               title="No Credentials Logged Yet"
-              body="Add Coursera, AWS, university registrar certificates, or formal licenses."
+              body="Add Coursera, AWS, university registrar certificates, or formal licenses. Credly badge links can be verified."
               action={<Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddCred}>Add Credential</Button>}
             />
           ) : (
@@ -1817,19 +2672,9 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                         <span className="badge" style={{ textTransform: 'capitalize', fontSize: 11 }}>
                           {(crd.credentialType || 'certificate').replace('_', ' ')}
                         </span>
-                        {(() => {
-                          const decision = certificateDecisions[crd.certificateVerificationId];
-                          const display = decision && decision.status && window.OV.services.credentials.displayCertificateStatus
-                            ? window.OV.services.credentials.displayCertificateStatus(decision)
-                            : null;
-                          const verified = display ? display.verified : crd.verificationStatus === 'verified';
-                          const label = display ? display.label : (crd.verificationStatus || 'Self-reported');
-                          return (
-                            <span className={verified ? 'badge badge-verified' : 'badge'} style={{ fontSize: 11 }}>
-                              {label}
-                            </span>
-                          );
-                        })()}
+                        <span className={`badge ${verificationTone(crd.verificationStatus)}`} style={{ fontSize: 11 }}>
+                          {credentialStatusLabel(crd.verificationStatus)}
+                        </span>
                       </div>
                       <p className="muted" style={{ fontSize: 14, margin: '4px 0 0' }}>
                         Issued by <strong>{crd.issuer}</strong> {crd.issueDate ? `• ${crd.issueDate}` : ''}
@@ -1841,62 +2686,38 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <input
-                        type="email"
-                        autoComplete="off"
-                        aria-label="Earner email"
-                        placeholder="Earner email (optional)"
-                        value={earnerEmails[String(crd.certificateVerificationId || crd.id || crd._id || idx)] || ''}
-                        onChange={(event) => {
-                          const key = String(crd.certificateVerificationId || crd.id || crd._id || idx);
-                          const value = event.target.value;
-                          setEarnerEmails((current) => ({ ...current, [key]: value }));
-                        }}
-                        style={{ fontSize: 13, padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', minWidth: 180 }}
-                      />
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        loading={certificateLoadingId === String(crd.certificateVerificationId || crd.id || crd._id || idx)}
-                        disabled={Boolean(certificateLoadingId)}
-                        onClick={() => handleVerifyCertificate(crd, idx)}
-                      >
-                        Verify Certificate
-                      </Button>
+                      {canonicalCredlyBadgeUrl(crd.verificationUrl || crd.credentialUrl) && crd.verificationStatus !== 'verified' && (
+                        <Button
+                          size="sm"
+                          variant="glass"
+                          loading={verifyingCredId === String(crd.id || crd._id || idx)}
+                          onClick={() => handleVerifyCredential(idx)}
+                        >
+                          Verify certificate
+                        </Button>
+                      )}
                       <Button size="sm" variant="ghost" onClick={() => handleOpenEditCred(idx)}>
                         <StudentIcons.edit /> Edit
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDeleteCred(idx)} style={{ color: '#ef4444' }}>
+                      <Button size="sm" variant="ghost" onClick={() => handleDeleteCred(idx)} style={{ color: 'var(--accent-text)' }}>
                         <StudentIcons.trash /> Delete
                       </Button>
                     </div>
                   </div>
 
                   {crd.description && <p style={{ fontSize: 13.5, margin: 0 }}>{crd.description}</p>}
-                  {certificateDecisions[crd.certificateVerificationId] && certificateDecisions[crd.certificateVerificationId].error && (
-                    <p style={{ fontSize: 13, margin: 0, color: '#ef4444' }}>
-                      {certificateDecisions[crd.certificateVerificationId].error}
-                    </p>
-                  )}
-                  {certificateDecisions[crd.certificateVerificationId] && certificateDecisions[crd.certificateVerificationId].status && (
-                    <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                      {window.OV.services.credentials.displayCertificateStatus(certificateDecisions[crd.certificateVerificationId]).detail}
-                    </p>
-                  )}
+                  {renderRecordFields('credentials', crd)}
 
                   <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 4 }}>
                     {crd.credentialUrl && (
-                      <a href={crd.credentialUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>
+                      <a href={crd.credentialUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>
                         View Certificate ↗
                       </a>
                     )}
                     {crd.verificationUrl && (
-                      <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                        <a href={crd.verificationUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>
-                          Verify with Issuer ↗
-                        </a>
-                        <span className="faint" style={{ fontSize: 12, wordBreak: 'break-all' }}>{crd.verificationUrl}</span>
-                      </div>
+                      <a href={crd.verificationUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>
+                        Verify with Issuer ↗
+                      </a>
                     )}
                   </div>
                 </div>
@@ -1909,7 +2730,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 6: Achievements
           ------------------------------------------------------------- */}
-      {activeSection === 'achievements' && (
+      {showModule('achievements') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
@@ -1938,13 +2759,13 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                         <h4 style={{ fontSize: 18, margin: 0 }}>{ach.title}</h4>
                         <span className="badge" style={{ textTransform: 'capitalize', fontSize: 11 }}>{ach.category}</span>
-                        {ach.positionRank && <span className="badge badge-verified" style={{ fontSize: 11 }}>{ach.positionRank}</span>}
+                        {ach.positionRank && <span className="badge badge-primary" style={{ fontSize: 11 }}>{ach.positionRank}</span>}
                       </div>
                       <p className="muted" style={{ fontSize: 14, margin: '4px 0 0' }}>
                         {ach.organization ? `${ach.organization} • ` : ''}{ach.date || ach.year || ''}
                       </p>
                       {ach.awardPrize && (
-                        <p style={{ fontSize: 13, margin: '4px 0 0', color: 'var(--accent)' }}>
+                        <p style={{ fontSize: 13, margin: '4px 0 0', color: 'var(--accent-text)' }}>
                           <strong>Award:</strong> {ach.awardPrize}
                         </p>
                       )}
@@ -1953,7 +2774,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       <Button size="sm" variant="ghost" onClick={() => handleOpenEditAch(idx)}>
                         <StudentIcons.edit /> Edit
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => handleDeleteAch(idx)} style={{ color: '#ef4444' }}>
+                      <Button size="sm" variant="ghost" onClick={() => handleDeleteAch(idx)} style={{ color: 'var(--accent-text)' }}>
                         <StudentIcons.trash /> Delete
                       </Button>
                     </div>
@@ -1963,11 +2784,12 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
 
                   {ach.proofUrl && (
                     <div>
-                      <a href={ach.proofUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent)', textDecoration: 'none' }}>
+                      <a href={ach.proofUrl} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: 'var(--accent-text)', textDecoration: 'none' }}>
                         Official Announcement / Proof ↗
                       </a>
                     </div>
                   )}
+                  {renderRecordFields('achievements', ach)}
                 </div>
               ))}
             </div>
@@ -1978,26 +2800,17 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 7: Resume (ONE FILE ONLY)
           ------------------------------------------------------------- */}
-      {activeSection === 'resume' && (
+      {showModule('resume') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <h2 className="h-sub" style={{ fontSize: 20, margin: 0 }}>Academic Resume / CV</h2>
-              <span className="badge badge-verified" style={{ fontSize: 11 }}>Exactly 1 Resume Slot</span>
+              <span className="badge badge-primary" style={{ fontSize: 11 }}>Exactly 1 Resume Slot</span>
             </div>
             <p className="muted" style={{ fontSize: 13.5, margin: '4px 0 0' }}>
-              Choose a text-based PDF to extract fields for review. The file is not stored, and nothing is written to the profile.
+              One resume slot. Choosing a PDF sends it to the resume extractor. Fields stay off your identity until you save the ones you want.
             </p>
           </div>
-
-          <input
-            type="file"
-            accept="application/pdf"
-            ref={resumeFileRef}
-            style={{ display: 'none' }}
-            disabled={resumeUploading || resumeApplying}
-            onChange={handleResumeFileSelect}
-          />
 
           {resumeData && resumeData.fileName ? (
             <div
@@ -2005,7 +2818,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               style={{
                 padding: 24,
                 borderRadius: 18,
-                border: '1.5px solid var(--accent)',
+                border: '1.5px solid var(--line-hi)',
                 display: 'grid',
                 gap: 16,
               }}
@@ -2017,8 +2830,8 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                       width: 48,
                       height: 48,
                       borderRadius: 12,
-                      background: 'color-mix(in oklab, var(--accent) 15%, transparent)',
-                      color: 'var(--accent)',
+                      background: 'color-mix(in oklab, var(--text-2) 15%, transparent)',
+                      color: 'var(--accent-text)',
                       display: 'grid',
                       placeItems: 'center',
                     }}
@@ -2040,19 +2853,18 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   <Button
                     size="sm"
                     variant="glass"
-                    disabled={resumeUploading || resumeApplying}
+                    loading={resumeUploading}
                     onClick={() => {
-                      if (resumeUploading || resumeApplying || !resumeFileRef.current) return;
-                      resumeFileRef.current.click();
+                      if (resumeFileRef.current) resumeFileRef.current.click();
                     }}
                   >
-                    {resumeUploading ? 'Extracting resume…' : 'Replace PDF'}
+                    Replace Resume
                   </Button>
                   <Button
                     size="sm"
                     variant="ghost"
                     onClick={handleRemoveResume}
-                    style={{ color: '#ef4444' }}
+                    style={{ color: 'var(--accent-text)' }}
                   >
                     Remove
                   </Button>
@@ -2076,8 +2888,8 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
                   width: 56,
                   height: 56,
                   borderRadius: 16,
-                  background: 'color-mix(in oklab, var(--accent) 12%, transparent)',
-                  color: 'var(--accent)',
+                  background: 'color-mix(in oklab, var(--text-2) 12%, transparent)',
+                  color: 'var(--accent-text)',
                   display: 'grid',
                   placeItems: 'center',
                 }}
@@ -2086,196 +2898,57 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               </div>
               <h3 style={{ fontSize: 18, margin: 0 }}>Upload Your Student Resume</h3>
               <p className="muted" style={{ fontSize: 13.5, margin: 0, maxWidth: 460 }}>
-                Choose a text-based PDF (max 10 MB). OneVue extracts it for review and does not save the file or change your profile.
+                Attach your PDF resume (max 10MB). The extractor reads it, then you choose which identity fields to keep.
               </p>
               <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
                 <Button
                   variant="primary"
                   loading={resumeUploading}
-                  disabled={resumeApplying}
                   onClick={() => {
-                    if (resumeUploading || resumeApplying || !resumeFileRef.current) return;
-                    resumeFileRef.current.click();
+                    if (resumeFileRef.current) resumeFileRef.current.click();
                   }}
                 >
-                  {resumeUploading ? 'Extracting resume…' : 'Choose PDF Resume'}
+                  Choose PDF Resume
                 </Button>
               </div>
             </div>
           )}
 
-          {resumeExtractError || resumeApplyError ? (
-            <div style={{ display: 'grid', gap: 8 }}>
-              {resumeExtractError ? (
-                <p style={{ color: '#ef4444', fontSize: 13.5, margin: 0 }}>{resumeExtractError}</p>
-              ) : null}
-              {resumeApplyError ? (
-                <p style={{ color: '#ef4444', fontSize: 13.5, margin: 0 }}>{resumeApplyError}</p>
-              ) : null}
-              {!resumeReview ? (
-                <div>
-                  <Button
-                    size="sm"
-                    variant="glass"
-                    loading={resumeUploading}
-                    disabled={resumeApplying}
-                    onClick={() => {
-                      if (resumeUploading || resumeApplying || !resumeFileRef.current) return;
-                      resumeFileRef.current.click();
-                    }}
-                  >
-                    Choose the PDF again
-                  </Button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          {resumeUploading && (
+            <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>Reading the PDF with the resume extractor…</p>
+          )}
 
-          {resumeReview && Array.isArray(resumeReview.sections) ? (
-            <div className="glass" style={{ padding: 20, borderRadius: 16, display: 'grid', gap: 16, border: '1px solid var(--line)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                <div>
-                  <h3 style={{ fontSize: 16, margin: 0 }}>Review extracted fields</h3>
-                  <p className="muted" style={{ fontSize: 13, margin: '4px 0 0' }}>{resumeReview.warning}</p>
-                  <p className="faint" style={{ fontSize: 12, margin: '4px 0 0' }}>
-                    Extracted values are read-only. Choose the fields to add. You can still set a skill category, a proficiency, and a credential issuer. Resume credentials stay self-reported.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <Button size="sm" variant="primary" loading={resumeApplying} disabled={resumeUploading} onClick={handleApplyResumeReview}>Add selected to profile</Button>
-                  <Button size="sm" variant="ghost" disabled={resumeApplying || resumeUploading} onClick={handleDiscardResumeReview}>Discard review</Button>
-                </div>
-              </div>
-              {resumeReview.sections.map((section) => (
-                <div key={section.id} style={{ display: 'grid', gap: 10 }}>
-                  <h4 style={{ fontSize: 14, margin: 0 }}>{section.label}</h4>
-                  {section.rows.map((row) => {
-                    const state = reviewRowState(row);
-                    return (
-                      <div key={row.id} style={{ display: 'grid', gap: 6, padding: 12, borderRadius: 12, border: '1px solid var(--line)' }}>
-                        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                            <input
-                              type="checkbox"
-                              checked={state.selected && (row.applicable || row.section === 'skills')}
-                              disabled={!row.applicable && row.section !== 'skills'}
-                              onChange={(event) => updateReviewRow(row, { selected: event.target.checked })}
-                            />
-                            <strong style={{ fontSize: 13 }}>{row.field}</strong>
-                          </label>
-                          <span className="faint" style={{ fontSize: 12 }}>
-                            {row.applicable ? `Can map to ${row.profileField}` : 'Review only'}
-                            {row.confidence ? ` · ${row.confidence} confidence` : ''}
-                            {row.groundingStatus ? ` · ${row.groundingStatus}` : ''}
-                          </span>
-                        </span>
-                        <input
-                          value={state.value}
-                          readOnly
-                          aria-readonly="true"
-                          aria-label={`${row.field} extracted value, read-only`}
-                          style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'color-mix(in oklab, var(--line) 35%, transparent)', color: 'inherit' }}
-                        />
-                        <span className="faint" style={{ fontSize: 12 }}>Read-only extracted value</span>
-                        {row.section === 'skills' ? (
-                          <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <select
-                              value={(resumeReviewEdits[row.id] || {}).category || ''}
-                              onChange={(event) => updateReviewRow(row, { category: event.target.value })}
-                              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'transparent', color: 'inherit' }}
-                            >
-                              <option value="">Category</option>
-                              {resumeSkillCategories.map((category) => <option key={category} value={category}>{category}</option>)}
-                            </select>
-                            <select
-                              value={(resumeReviewEdits[row.id] || {}).proficiency || ''}
-                              onChange={(event) => updateReviewRow(row, { proficiency: event.target.value })}
-                              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'transparent', color: 'inherit' }}
-                            >
-                              <option value="">Proficiency</option>
-                              {resumeSkillProficiencies.map((level) => <option key={level} value={level}>{level}</option>)}
-                            </select>
-                          </span>
-                        ) : null}
-                        {row.section === 'credentials' && row.field === 'title' ? (
-                          <input
-                            value={(resumeReviewEdits['issuer:' + row.entryIndex] || {}).issuer || ''}
-                            placeholder="Issuer (required, stays self-reported)"
-                            onChange={(event) => setResumeReviewEdits((current) => ({
-                              ...current,
-                              ['issuer:' + row.entryIndex]: { issuer: event.target.value },
-                            }))}
-                            style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'transparent', color: 'inherit' }}
-                          />
-                        ) : null}
-                        {row.evidence ? <span className="faint" style={{ fontSize: 12 }}>Evidence: {row.evidence}</span> : null}
-                        {row.note ? <span className="muted" style={{ fontSize: 12 }}>{row.note}</span> : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </section>
-      )}
+          {resumeCandidate && !resumeUploading && (
+            <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
+              {resumeCandidate.fileName} is a candidate. The saved resume stays in place until you apply the changes.
+            </p>
+          )}
 
-      {/* -------------------------------------------------------------
-          MODULE 8: Media Gallery
-          ------------------------------------------------------------- */}
-      {activeSection === 'media' && (
-        <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <div>
-              <h2 className="h-sub" style={{ fontSize: 20, margin: 0 }}>Visual Media & Presentations</h2>
-              <p className="muted" style={{ fontSize: 13.5, margin: '2px 0 0' }}>
-                Conference slides, paper preprints, lab images, and demo recordings.
-              </p>
-            </div>
-            <Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddMedia}>
-              + Add Media Item
-            </Button>
-          </div>
-
-          {mediaList.length === 0 ? (
-            <EmptyState
-              title="No Media Items Added Yet"
-              body="Add diagrams, research poster links, slides, and recorded project demos."
-              action={<Button size="sm" variant="primary" icon={<Icon.plus />} onClick={handleOpenAddMedia}>Add Media</Button>}
+          {resumeReview && (
+            <ResumeExtractionReview
+              review={resumeReview}
+              profile={studentProfile}
+              selection={resumeSelection}
+              onToggle={handleToggleResumeRow}
+              onSelectApplicable={(checked) => {
+                const next = {};
+                if (checked) {
+                  (resumeReview.rows || []).forEach((row) => {
+                    const entryRows = (resumeReview.rows || []).filter((item) => item.section === row.section && item.entryIndex === row.entryIndex);
+                    const kind = resumeChangeKind(resumeRowCurrentValue(studentProfile, row, entryRows), row.value);
+                    if (resumeRowSelectable(row, entryRows) && kind !== 'unchanged') next[row.id] = true;
+                  });
+                }
+                setResumeSelection(next);
+              }}
+              skillExtras={resumeSkillExtras}
+              onSkillExtra={(entryIndex, extra) => setResumeSkillExtras((current) => ({ ...current, [entryIndex]: extra }))}
+              issuerExtras={resumeIssuers}
+              onIssuer={(entryIndex, issuer) => setResumeIssuers((current) => ({ ...current, [entryIndex]: issuer }))}
+              applying={resumeApplying}
+              onApply={handleApplyResume}
+              onDiscard={handleDiscardResumeReview}
             />
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-              {mediaList.map((m, idx) => (
-                <div key={m.id || m._id || idx} className="glass" style={{ padding: 18, borderRadius: 16, border: '1px solid var(--line)', display: 'grid', gap: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <h4 style={{ fontSize: 16, margin: 0 }}>{m.title}</h4>
-                      <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                        <span className="badge" style={{ fontSize: 11, textTransform: 'capitalize' }}>{m.mediaType || 'Image'}</span>
-                        <span className="badge" style={{ fontSize: 11, textTransform: 'capitalize' }}>{m.category || 'Project'}</span>
-                        {m.isFeatured && <span className="badge badge-verified" style={{ fontSize: 10 }}>Featured</span>}
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => handleOpenEditMedia(idx)} className="icon-btn" style={{ width: 26, height: 26 }}>
-                        <StudentIcons.edit width="12" height="12" />
-                      </button>
-                      <button onClick={() => handleDeleteMedia(idx)} className="icon-btn" style={{ width: 26, height: 26, color: '#ef4444' }}>
-                        <StudentIcons.trash width="12" height="12" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {m.description && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{m.description}</p>}
-
-                  {m.mediaUrl && (
-                    <a href={m.mediaUrl} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none' }}>
-                      Open Asset ↗
-                    </a>
-                  )}
-                </div>
-              ))}
-            </div>
           )}
         </section>
       )}
@@ -2283,7 +2956,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
       {/* -------------------------------------------------------------
           MODULE 9: Links & Contacts
           ------------------------------------------------------------- */}
-      {activeSection === 'contacts' && (
+      {showModule('contacts') && (
         <section className="glass" style={{ padding: 28, borderRadius: 20, display: 'grid', gap: 24 }}>
           {/* Section 9A: Structured Platform Links */}
           <div style={{ display: 'grid', gap: 16 }}>
@@ -2308,24 +2981,27 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
                 {linksList.map((lnk, idx) => (
-                  <div key={lnk.id || lnk._id || idx} className="glass" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={lnk.id || lnk._id || idx} className="glass" style={{ padding: 14, borderRadius: 14, border: '1px solid var(--line)', display: 'grid', gap: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <strong style={{ fontSize: 14 }}>{lnk.platform}</strong>
-                        {lnk.isPrimary && <span className="badge badge-verified" style={{ fontSize: 10 }}>Primary</span>}
+                        {lnk.isPrimary && <span className="badge badge-primary" style={{ fontSize: 10 }}>Primary</span>}
                       </div>
-                      <a href={lnk.url} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent)', textDecoration: 'none', display: 'block', marginTop: 2, wordBreak: 'break-all' }}>
+                      <a href={lnk.url} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, color: 'var(--accent-text)', textDecoration: 'none', display: 'block', marginTop: 2, wordBreak: 'break-all' }}>
                         {lnk.url.replace(/^https?:\/\//, '')}
                       </a>
                     </div>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => handleOpenEditLink(idx)} className="icon-btn" style={{ width: 28, height: 28 }}>
+                      <window.SpecularButton onClick={() => handleOpenEditLink(idx)} className="icon-btn" style={{ width: 28, height: 28 }}>
                         <StudentIcons.edit width="13" height="13" />
-                      </button>
-                      <button onClick={() => handleDeleteLink(idx)} className="icon-btn" style={{ width: 28, height: 28, color: '#ef4444' }}>
+                      </window.SpecularButton>
+                      <window.SpecularButton onClick={() => handleDeleteLink(idx)} className="icon-btn" style={{ width: 28, height: 28, color: 'var(--accent-text)' }}>
                         <StudentIcons.trash width="13" height="13" />
-                      </button>
+                      </window.SpecularButton>
                     </div>
+                    </div>
+                    {renderRecordFields('links', lnk)}
                   </div>
                 ))}
               </div>
@@ -2424,13 +3100,20 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
           ============================================================= */}
 
       {/* Education Modal */}
-      <Modal open={eduModalOpen} onClose={() => setEduModalOpen(false)} title={editingEduIdx !== null ? "Edit Education" : "Add Education"}>
+      <Modal className="education-modal" open={eduModalOpen} onClose={() => setEduModalOpen(false)} title={editingEduIdx !== null ? "Edit Education" : "Add Education"}>
         <div style={{ display: 'grid', gap: 14 }}>
           <h3 className="h-card" style={{ fontSize: 22, margin: 0 }}>
             {editingEduIdx !== null ? "Edit Education Record" : "Add Education Record"}
           </h3>
-          <Input label="School / University *" value={eduForm.institution} onChange={(e) => setEduForm({ ...eduForm, institution: e.target.value })} placeholder="e.g. Stanford University" />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <IdentitySuggestionInput
+            label="School / University *"
+            value={eduForm.institution}
+            onChange={(value) => setEduForm({ ...eduForm, institution: value })}
+            loadOptions={loadIdentityUniversities}
+            placeholder="Type at least 2 letters to search worldwide"
+            hint="Searches universities around the world. You can also enter any school or institution yourself."
+          />
+          <div className="education-form-grid">
             <Input label="Degree / Qualification *" value={eduForm.degree} onChange={(e) => setEduForm({ ...eduForm, degree: e.target.value })} placeholder="e.g. B.S. Computer Science" />
             <Select
               label="Institution Type"
@@ -2446,8 +3129,15 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               ]}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Input label="Field of Study" value={eduForm.fieldOfStudy} onChange={(e) => setEduForm({ ...eduForm, fieldOfStudy: e.target.value })} placeholder="e.g. Artificial Intelligence" />
+          <div className="education-form-grid">
+            <IdentitySuggestionInput
+              label="Field of Study"
+              value={eduForm.fieldOfStudy}
+              onChange={(value) => setEduForm({ ...eduForm, fieldOfStudy: value })}
+              loadOptions={loadStudyFields}
+              placeholder="e.g. Artificial Intelligence"
+              hint="Suggestions cover popular fields; any custom field is accepted."
+            />
             <Select
               label="Current Status"
               value={eduForm.currentStatus}
@@ -2460,22 +3150,112 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               ]}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="education-form-grid">
             <Input label="Start Date / Year" value={eduForm.startDate} onChange={(e) => setEduForm({ ...eduForm, startDate: e.target.value })} placeholder="e.g. 2022" />
             <Input label="End Date / Grad Year" value={eduForm.endDate} onChange={(e) => setEduForm({ ...eduForm, endDate: e.target.value })} placeholder="e.g. 2026" />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="education-form-grid">
             <Input label="GPA / CGPA" value={eduForm.gpa} onChange={(e) => setEduForm({ ...eduForm, gpa: e.target.value })} placeholder="e.g. 3.92" />
             <Input label="GPA Scale" value={eduForm.gpaScale} onChange={(e) => setEduForm({ ...eduForm, gpaScale: e.target.value })} placeholder="e.g. 4.0 or 10.0" />
           </div>
           <Input label="Institution Location" value={eduForm.location} onChange={(e) => setEduForm({ ...eduForm, location: e.target.value })} placeholder="City, Country" />
           <Input label="Roll Number (Private)" value={eduForm.rollNumber} onChange={(e) => setEduForm({ ...eduForm, rollNumber: e.target.value })} placeholder="Student ID / Roll Number" hint="Visible only to authorized recruiters and administrators." />
-          <div className="field">
-            <label className="field-label">Coursework</label>
-            <input className="input" value={eduForm.coursework} onChange={(e) => setEduForm({ ...eduForm, coursework: e.target.value })} placeholder="Distributed Systems, Compilers, Machine Learning..." />
-          </div>
+          <IdentitySuggestionInput
+            label="Coursework"
+            value={eduForm.coursework}
+            onChange={(value) => setEduForm({ ...eduForm, coursework: value })}
+            loadOptions={(query) => loadStudyCourses(query, eduForm.fieldOfStudy)}
+            placeholder="Search courses or add your own"
+            hint="Course suggestions adapt to the field of study above. Add multiple courses with commas, or type your own."
+          />
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={eduForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setEduForm({ ...eduForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveEduModal}>
             Save Education Record
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Work Experience Modal */}
+      <Modal
+        open={experienceModalOpen}
+        onClose={() => setExperienceModalOpen(false)}
+        title={editingExperienceIdx !== null ? "Edit Work Experience" : "Add Work Experience"}
+      >
+        <div style={{ display: 'grid', gap: 14 }}>
+          <h3 className="h-card" style={{ fontSize: 22, margin: 0 }}>
+            {editingExperienceIdx !== null ? "Edit Role" : "Add Role or Internship"}
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Input
+              label="Role title *"
+              value={experienceForm.title}
+              onChange={(event) => setExperienceForm({ ...experienceForm, title: event.target.value })}
+              placeholder="e.g. Software Engineering Intern"
+            />
+            <Select
+              label="Experience type"
+              value={experienceForm.experienceType}
+              onChange={(event) => setExperienceForm({ ...experienceForm, experienceType: event.target.value })}
+              options={[
+                { value: 'employment', label: 'Employment' },
+                { value: 'internship', label: 'Internship' },
+              ]}
+            />
+          </div>
+          <Input
+            label="Organization / company *"
+            value={experienceForm.organization}
+            onChange={(event) => setExperienceForm({ ...experienceForm, organization: event.target.value })}
+            placeholder="e.g. Example Company"
+          />
+          <Input
+            label="Location"
+            value={experienceForm.location}
+            onChange={(event) => setExperienceForm({ ...experienceForm, location: event.target.value })}
+            placeholder="City, Country or Remote"
+          />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <Input
+              label="Start date"
+              value={experienceForm.startDate}
+              onChange={(event) => setExperienceForm({ ...experienceForm, startDate: event.target.value })}
+              placeholder="e.g. Jan 2024"
+            />
+            <Input
+              label="End date"
+              value={experienceForm.endDate}
+              disabled={experienceForm.isCurrent}
+              onChange={(event) => setExperienceForm({ ...experienceForm, endDate: event.target.value })}
+              placeholder="e.g. Aug 2024"
+            />
+          </div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+            <input
+              type="checkbox"
+              checked={experienceForm.isCurrent}
+              onChange={(event) => setExperienceForm({ ...experienceForm, isCurrent: event.target.checked })}
+            />
+            I currently work in this role
+          </label>
+          <label style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+            Responsibilities and highlights
+            <textarea
+              className="input"
+              rows={5}
+              maxLength={4000}
+              value={experienceForm.description}
+              onChange={(event) => setExperienceForm({ ...experienceForm, description: event.target.value })}
+              placeholder="Describe your responsibilities, contributions, and outcomes."
+            />
+          </label>
+          <Button block variant="primary" loading={isSubmitting} onClick={handleSaveExperience}>
+            Save Experience
           </Button>
         </div>
       </Modal>
@@ -2506,7 +3286,7 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
           <Input label="Tech Stack (comma-separated)" value={projForm.techStack} onChange={(e) => setProjForm({ ...projForm, techStack: e.target.value })} placeholder="e.g. Python, PyTorch, Docker, React" />
           <div className="field">
             <label className="field-label">Short Summary</label>
-            <textarea className="input" rows={2} style={{ height: 'auto', padding: 10 }} value={projForm.shortDescription} onChange={(e) => setProjForm({ ...projForm, shortDescription: e.target.value })} placeholder="One or two sentences describing what you built..." />
+            <EditorRichText label="Short description" value={projForm.shortDescription} onChange={(next) => setProjForm({ ...projForm, shortDescription: next })} placeholder="One or two sentences describing what you built..." />
           </div>
           <Input label="Metrics / Measurable Results" value={projForm.metricsResults} onChange={(e) => setProjForm({ ...projForm, metricsResults: e.target.value })} placeholder="e.g. 98.4% accuracy, sub-10ms latency" />
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -2533,6 +3313,23 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               </span>
             </div>
           </div>
+          {window.EditorAssetField ? (
+            <EditorAssetField
+              label="Project image"
+              purpose="portfolio-image"
+              value={projForm.assetId || ''}
+              disabled={isSubmitting}
+              onChange={(assetId) => setProjForm({ ...projForm, assetId })}
+              hint="One image. This template does not show a gallery or an uploaded video. An https video link can stay in the video field."
+            />
+          ) : null}
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={projForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setProjForm({ ...projForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveProjectModal}>
             Save Project Record
           </Button>
@@ -2574,6 +3371,13 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
             ]}
           />
           <Input label="Supporting Evidence" value={skillForm.evidence} onChange={(e) => setSkillForm({ ...skillForm, evidence: e.target.value })} placeholder="e.g. Built 3 production services; CS 224N course" />
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={skillForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setSkillForm({ ...skillForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveSkillModal}>
             Save Skill Record
           </Button>
@@ -2607,7 +3411,14 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
             <Input label="Issue Date" value={credForm.issueDate} onChange={(e) => setCredForm({ ...credForm, issueDate: e.target.value })} placeholder="e.g. May 2025" />
             <Input label="Credential ID" value={credForm.credentialId} onChange={(e) => setCredForm({ ...credForm, credentialId: e.target.value })} placeholder="e.g. ABC-123456" />
           </div>
-          <Input label="Verification URL" value={credForm.verificationUrl} onChange={(e) => setCredForm({ ...credForm, verificationUrl: e.target.value })} placeholder="https://www.credly.com/badges/..." />
+          <Input label="Verification URL" hint="A Credly badge link (https://www.credly.com/badges/...) is checked by the certificate service. Other links stay self-reported." value={credForm.verificationUrl} onChange={(e) => setCredForm({ ...credForm, verificationUrl: e.target.value })} placeholder="https://www.credly.com/badges/..." />
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={credForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setCredForm({ ...credForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveCredModal}>
             Save Credential Record
           </Button>
@@ -2644,47 +3455,15 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
           </div>
           <Input label="Award / Prize Details" value={achForm.awardPrize} onChange={(e) => setAchForm({ ...achForm, awardPrize: e.target.value })} placeholder="e.g. $10,000 Grand Prize" />
           <Input label="Proof / Announcement URL" value={achForm.proofUrl} onChange={(e) => setAchForm({ ...achForm, proofUrl: e.target.value })} placeholder="https://..." />
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={achForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setAchForm({ ...achForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveAchModal}>
             Save Achievement Record
-          </Button>
-        </div>
-      </Modal>
-
-      {/* Media Modal */}
-      <Modal open={mediaModalOpen} onClose={() => setMediaModalOpen(false)} title={editingMediaIdx !== null ? "Edit Media" : "Add Media"}>
-        <div style={{ display: 'grid', gap: 14 }}>
-          <h3 className="h-card" style={{ fontSize: 22, margin: 0 }}>
-            {editingMediaIdx !== null ? "Edit Media Asset" : "Add Media Asset"}
-          </h3>
-          <Input label="Asset Title *" value={mediaForm.title} onChange={(e) => setMediaForm({ ...mediaForm, title: e.target.value })} placeholder="e.g. Research Poster / Architecture Diagram" />
-          <Input label="Media URL *" value={mediaForm.mediaUrl} onChange={(e) => setMediaForm({ ...mediaForm, mediaUrl: e.target.value })} placeholder="https://..." />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <Select
-              label="Media Type"
-              value={mediaForm.mediaType}
-              onChange={(e) => setMediaForm({ ...mediaForm, mediaType: e.target.value })}
-              options={[
-                { value: 'image', label: 'Image / Diagram' },
-                { value: 'video', label: 'Video Demo' },
-                { value: 'presentation', label: 'Slide Deck' },
-                { value: 'pdf', label: 'PDF Document' },
-              ]}
-            />
-            <Select
-              label="Category"
-              value={mediaForm.category}
-              onChange={(e) => setMediaForm({ ...mediaForm, category: e.target.value })}
-              options={[
-                { value: 'project', label: 'Project Artifact' },
-                { value: 'research', label: 'Research Paper / Poster' },
-                { value: 'achievement', label: 'Award Photo' },
-                { value: 'profile', label: 'Profile Media' },
-              ]}
-            />
-          </div>
-          <Input label="Description / Caption" value={mediaForm.description} onChange={(e) => setMediaForm({ ...mediaForm, description: e.target.value })} placeholder="Brief caption..." />
-          <Button block variant="primary" loading={isSubmitting} onClick={handleSaveMediaModal}>
-            Save Media Asset
           </Button>
         </div>
       </Modal>
@@ -2740,6 +3519,13 @@ function StudentIdentityPage({ session, studentProfile, profileError, onRetryPro
               Highlight as primary link on visiting card and portfolio
             </label>
           </div>
+          {window.RecordCustomFieldsEditor && (
+            <RecordCustomFieldsEditor
+              fields={linkForm.customFields || []}
+              disabled={isSubmitting}
+              onChange={(next) => setLinkForm({ ...linkForm, customFields: next })}
+            />
+          )}
           <Button block variant="primary" loading={isSubmitting} onClick={handleSaveLinkModal}>
             Save Platform Link
           </Button>
