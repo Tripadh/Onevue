@@ -1,34 +1,58 @@
 <!doctype html>
-<html lang="en" data-theme="sapphire">
+<html lang="en" data-theme="onevue">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Onevue — One identity. Every view.</title>
+  <meta name="theme-color" content="#0B1A14" />
+  <link rel="icon" type="image/svg+xml" href="onevue-logo-dark.svg?v=10" />
+  <title>OneVue — One identity. Every view.</title>
   <meta name="description" content="Fill your professional profile once, then share verified, audience-specific views with recruiters, clients, colleges and partners." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/themes.css" />
-  <link rel="stylesheet" href="styles/base.css" />
-  <link rel="stylesheet" href="styles/ui.css" />
-  <link rel="stylesheet" href="styles/landing.css" />
+  <link rel="stylesheet" href="styles/themes.sapphire.css?v=1" />
+  <link rel="stylesheet" href="styles/base.css?v=8" />
+  <link rel="stylesheet" href="styles/ui.css?v=15" />
+  <link rel="stylesheet" href="styles/identity-globe.css?v=2" />
+  <link rel="stylesheet" href="styles/brand.css?v=7" />
+  <link rel="stylesheet" href="styles/lattice-loader.css?v=2" />
+  <link rel="stylesheet" href="styles/landing.css?v=24" />
+  <link rel="stylesheet" href="styles/auth.css?v=7" />
+  <link rel="stylesheet" href="styles/identity-suggestions.css?v=2" />
+  <link rel="stylesheet" href="styles/cards-3d.css?v=6" />
+  <link rel="stylesheet" href="styles/portfolio-templates.css?v=4" />
+  <link rel="stylesheet" href="styles/specular-button.css?v=5" />
+  <link rel="stylesheet" href="styles/lanyard.css?v=3" />
+  <link rel="stylesheet" href="dist/Hyperspeed.css?v=3" />
+  <link rel="stylesheet" href="styles/glassmorphism.css?v=4" />
+  <link rel="stylesheet" href="styles/scroll-story.css?v=4" />
 
   <!-- Config + data layer (components never touch storage directly) -->
   <script src="config/env.js"></script>
   <script src="services/_core.js?v=2"></script>
   <script src="services/_seed.js"></script>
-  <script src="services/auth.js"></script>
+  <script src="services/auth.js?v=8"></script>
   <script src="services/profile.js"></script>
+  <script src="services/identity-profile-state.js?v=2"></script>
+  <script src="services/create-customize.js?v=2"></script>
+  <script src="services/stored-markdown.js?v=1"></script>
+  <script src="services/asset-files.js?v=1"></script>
+  <script src="services/editor-draft.js?v=1"></script>
+  <script src="services/custom-fields.js?v=1"></script>
+  <script src="services/domain-profile.js"></script>
+  <script src="services/identity-workspace.js"></script>
   <script src="services/onevues.js"></script>
   <script src="services/portfolio.js"></script>
-  <script src="services/credentials.js?v=4"></script>
-  <script src="services/shares.js"></script>
-  <script src="services/analytics.js"></script>
+  <script src="services/credentials.js"></script>
+  <script src="services/shares.js?v=2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="services/analytics.js?v=3"></script>
+  <script src="services/onevue-analytics.js?v=1"></script>
   <script src="services/notifications.js"></script>
   <script src="services/site.js"></script>
-  <script src="services/template-admin.js?v=2"></script>
+  <script src="services/visiting-card.js?v=2"></script>
   <!-- Theme engine runs before paint -->
-  <script src="app/theme-engine.js"></script>
+  <script src="app/theme-engine.js?v=4"></script>
 </head>
 <body>
   <div class="ov-atmos" aria-hidden="true"></div>
@@ -37,38 +61,64 @@
 
   <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
   <script src="https://unpkg.com/@remix-run/router@1.15.3/dist/router.umd.min.js"></script>
   <script src="https://unpkg.com/react-router@6.22.3/dist/umd/react-router.production.min.js"></script>
   <script src="https://unpkg.com/react-router-dom@6.22.3/dist/umd/react-router-dom.production.min.js"></script>
-  <script src="https://unpkg.com/framer-motion@11.0.8/dist/framer-motion.js"></script>
 
-  <script type="text/babel" src="components/core/ui.jsx?v=5"></script>
-  <script type="text/babel" src="components/core/hooks.jsx?v=4"></script>
-  <script type="text/babel" src="components/core/theme-switcher.jsx?v=4"></script>
-  <script type="text/babel" src="components/core/gem.jsx?v=4"></script>
-  <script type="text/babel" src="components/auth/account.jsx?v=5"></script>
-  <script type="text/babel" src="components/auth/onboarding.jsx?v=5"></script>
-  <script type="text/babel" src="components/auth/survey.jsx?v=5"></script>
-  <script type="text/babel" src="components/core/profile-view.jsx?v=4"></script>
-  <script type="text/babel" src="components/landing/landing-a.jsx?v=4"></script>
-  <script type="text/babel" src="components/landing/landing-b.jsx?v=4"></script>
+  <script src="dist/components/core/ui.js?v=14"></script>
+  <script src="dist/components/core/brand.js?v=2"></script>
+  <script src="dist/components/core/SpecularButton.js?v=1"></script>
+  <script src="dist/components/core/hooks.js?v=6"></script>
+  <script src="dist/components/core/theme-switcher.js?v=4"></script>
+  <script src="dist/components/auth/account.js?v=7"></script>
+  <script src="dist/components/auth/auth-pages.js?v=11"></script>
+  <script src="dist/components/auth/onboarding.js?v=8"></script>
+  <script src="dist/components/auth/survey.js?v=7"></script>
+  <script src="dist/components/core/profile-view.js?v=4"></script>
+  <script src="dist/components/landing/LightTunnel.js?v=1"></script>
+  <script src="dist/components/landing/landing-a.js?v=4"></script>
+  <script src="dist/components/landing/landing-b.js?v=6"></script>
+  <script src="dist/ScrollStoryExperience.js?v=3"></script>
   <!-- Student Dashboard Modular Sub-Components -->
-  <script type="text/babel" src="components/dashboard/student/StudentShared.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentNavigation.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentOverviewPage.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentIdentityPage.jsx?v=15"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentVisitingCardPage.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentAnalyticsPage.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentWebsitePage.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentWebsiteFullPreviewPage.jsx?v=9"></script>
-  <script type="text/babel" src="components/dashboard/student/StudentDashboard.jsx?v=11"></script>
-  <script type="text/babel" src="components/dashboard/professional/ProfessionalDashboard.jsx?v=5"></script>
-  <script type="text/babel" src="components/dashboard/freelancer/FreelancerDashboard.jsx?v=5"></script>
-  <script type="text/babel" src="components/dashboard/creator/CreatorDashboard.jsx?v=5"></script>
-  <script type="text/babel" src="components/dashboard/business/BusinessDashboard.jsx?v=5"></script>
-  <!-- Administrator Template Ingestion (Phase 5.15) -->
-  <script type="text/babel" src="components/dashboard/admin/TemplateSubmissionPage.jsx?v=1"></script>
-  <script type="text/babel" src="components/core/app.jsx?v=6"></script>
+  <script src="dist/components/dashboard/shared/EditorPrimitives.js?v=3"></script>
+  <script src="dist/components/dashboard/shared/CustomFieldEngine.js?v=1"></script>
+  <script src="dist/components/dashboard/shared/RecordCustomFieldsEditor.js?v=1"></script>
+  <script src="dist/components/dashboard/student/StudentShared.js?v=11"></script>
+  <script src="dist/components/core/LatticeLoader.js?v=1"></script>
+  <script src="dist/components/dashboard/student/StudentNavigation.js?v=12"></script>
+  <script src="dist/components/dashboard/student/StudentOverviewPage.js?v=11"></script>
+  <script src="services/student-onboarding.js?v=1"></script>
+  <script src="services/resume-llm.js?v=1"></script>
+  <script src="dist/components/dashboard/student/StudentIdentityPage.js?v=20"></script>
+  <script src="dist/components/dashboard/student/StudentVisitingCardPage.js?v=19"></script>
+  <script src="dist/components/dashboard/student/PublicVisitingCard.js?v=12"></script>
+  <script src="dist/components/dashboard/student/StudentAnalyticsPage.js?v=12"></script>
+  <script src="dist/components/dashboard/student/PortfolioPreviewFrame.js?v=4"></script>
+  <script src="dist/components/dashboard/student/StudentWebsitePage.js?v=14"></script>
+  <script src="dist/components/dashboard/student/StudentWebsiteFullPreviewPage.js?v=10"></script>
+  <script src="dist/components/dashboard/student/StudentProfilePage.js?v=9"></script>
+  <script src="dist/components/dashboard/shared/IdentityProfileEditor.js?v=7"></script>
+  <script src="dist/components/dashboard/student/StudentDashboard.js?v=12"></script>
+  <!-- Professional, Freelancer, Creator, Business workspaces (same layout as Student) -->
+  <script src="dist/components/dashboard/professional/ProfessionalNavigation.js?v=1"></script>
+  <script src="dist/components/dashboard/professional/ProfessionalOverviewPage.js?v=1"></script>
+  <script src="dist/components/dashboard/professional/ProfessionalIdentityPage.js?v=2"></script>
+  <script src="dist/components/dashboard/professional/ProfessionalDashboard.js?v=9"></script>
+  <script src="dist/components/dashboard/freelancer/FreelancerNavigation.js?v=1"></script>
+  <script src="dist/components/dashboard/freelancer/FreelancerOverviewPage.js?v=1"></script>
+  <script src="dist/components/dashboard/freelancer/FreelancerIdentityPage.js?v=2"></script>
+  <script src="dist/components/dashboard/freelancer/FreelancerDashboard.js?v=9"></script>
+  <script src="dist/components/dashboard/creator/CreatorNavigation.js?v=1"></script>
+  <script src="dist/components/dashboard/creator/CreatorOverviewPage.js?v=1"></script>
+  <script src="dist/components/dashboard/creator/CreatorIdentityPage.js?v=2"></script>
+  <script src="dist/components/dashboard/creator/CreatorDashboard.js?v=9"></script>
+  <script src="dist/components/dashboard/business/BusinessNavigation.js?v=1"></script>
+  <script src="dist/components/dashboard/business/BusinessOverviewPage.js?v=1"></script>
+  <script src="dist/components/dashboard/business/BusinessIdentityPage.js?v=2"></script>
+  <script src="dist/components/dashboard/business/BusinessDashboard.js?v=9"></script>
+  <script src="dist/Lanyard.js?v=2"></script>
+  <script src="dist/IdentityGlobe.js?v=2"></script>
+  <script src="dist/components/dashboard/shared/IdentityDashboard.js?v=9"></script>
+  <script src="dist/components/core/app.js?v=50"></script>
 </body>
 </html>
