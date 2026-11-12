@@ -1,0 +1,81 @@
+{
+  "tag": "A2-baseline",
+  "viewport": "1440x900",
+  "recordedAt": "2026-11-12T14:34:54.779Z",
+  "runs": [
+    {
+      "lcpMs": 11000,
+      "cls": 0.03124,
+      "landingBytes": 3602645,
+      "landingRequests": 105,
+      "longTaskMs": 14195,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 11876,
+      "cls": 0.02657,
+      "landingBytes": 3602640,
+      "landingRequests": 105,
+      "longTaskMs": 14787,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 11204,
+      "cls": 0.03135,
+      "landingBytes": 3604233,
+      "landingRequests": 105,
+      "longTaskMs": 13423,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 12116,
+      "cls": 0.02788,
+      "landingBytes": 3605515,
+      "landingRequests": 105,
+      "longTaskMs": 15411,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 11824,
+      "cls": 0.02908,
+      "landingBytes": 3605130,
+      "landingRequests": 105,
+      "longTaskMs": 14000,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 11416,
+      "cls": 0.0279,
+      "landingBytes": 3605025,
+      "landingRequests": 105,
+      "longTaskMs": 14646,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    },
+    {
+      "lcpMs": 7272,
+      "cls": 0.02796,
+      "landingBytes": 3605066,
+      "landingRequests": 105,
+      "longTaskMs": 15147,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": []
+    }
+  ],
+  "lcpMedian": 11416,
+  "lcpMin": 7272,
+  "lcpMax": 12116,
+  "loadAvg": "4.82/4.10/4.42"
+}

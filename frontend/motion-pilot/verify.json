@@ -1,0 +1,95 @@
+{
+  "note": "Captured with motion-pilot/verify.cjs. `pilotBuild` is the run against the pilot build (StringTune chunk live, pinned @fiddle-digital/string-tune@1.2.7); `controlBuild` is the same script run against the reverted build. Both were run in the same session before the revert, back to back.",
+  "pilotBuild": {
+    "gateDismissed": true,
+    "chunkRequestedAtLanding": 0,
+    "keyboardScrollPositions": [
+      2019,
+      2729,
+      3439,
+      3439,
+      4859,
+      4859,
+      5569,
+      6279,
+      6989,
+      7699,
+      8409,
+      8409,
+      9829,
+      10539
+    ],
+    "keyboardAdvanced": true,
+    "keyboardMaxStep": 1420,
+    "chunkRequestedAfterKeyboard": 1,
+    "pilot": {
+      "motionPilotClass": true,
+      "splitWordCount": 5,
+      "firstWordIndex": "0",
+      "lastWordIndex": "4",
+      "wordOpacity": "1",
+      "deviceProgress": "0.341018",
+      "tabsProgress": "0.19713",
+      "deviceTranslate": "0px 6.13832px",
+      "headingText": "You are not six links.",
+      "scrollLocked": false
+    },
+    "consoleErrors": [],
+    "reduced": {
+      "motionPilotClass": false,
+      "chunkRequests": 0,
+      "splitWordCount": 0,
+      "headingOpacity": "1",
+      "wordOpacity": null,
+      "deviceTranslate": "none",
+      "headingText": "You are not six links.",
+      "consoleErrors": []
+    }
+  },
+  "controlBuild": {
+    "gateDismissed": true,
+    "chunkRequestedAtLanding": 0,
+    "keyboardScrollPositions": [
+      2019,
+      2729,
+      3439,
+      3439,
+      4859,
+      4859,
+      5569,
+      6989,
+      6989,
+      6989,
+      7699,
+      8409,
+      8409,
+      8409
+    ],
+    "keyboardAdvanced": true,
+    "keyboardMaxStep": 1420,
+    "chunkRequestedAfterKeyboard": 0,
+    "pilot": {
+      "motionPilotClass": false,
+      "splitWordCount": 0,
+      "firstWordIndex": null,
+      "lastWordIndex": null,
+      "wordOpacity": null,
+      "deviceProgress": "",
+      "tabsProgress": "",
+      "deviceTranslate": "none",
+      "headingText": "You are not six links.",
+      "scrollLocked": false
+    },
+    "consoleErrors": [],
+    "reduced": {
+      "motionPilotClass": false,
+      "chunkRequests": 0,
+      "splitWordCount": 0,
+      "headingOpacity": "1",
+      "wordOpacity": null,
+      "deviceTranslate": "none",
+      "headingText": "You are not six links.",
+      "consoleErrors": []
+    }
+  }
+}

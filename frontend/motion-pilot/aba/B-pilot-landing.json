@@ -1,0 +1,144 @@
+{
+  "tag": "B-pilot-landing",
+  "viewport": "1440x900",
+  "recordedAt": "2026-11-12T14:31:11.785Z",
+  "runs": [
+    {
+      "lcpMs": 8120,
+      "cls": 0.03204,
+      "landingBytes": 3606809,
+      "landingRequests": 107,
+      "longTaskMs": 14345,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 7080,
+      "cls": 0.02669,
+      "landingBytes": 3609115,
+      "landingRequests": 107,
+      "longTaskMs": 14575,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 6968,
+      "cls": 0.02746,
+      "landingBytes": 3609079,
+      "landingRequests": 107,
+      "longTaskMs": 14281,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 8928,
+      "cls": 0.03132,
+      "landingBytes": 3609117,
+      "landingRequests": 107,
+      "longTaskMs": 13956,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 11732,
+      "cls": 0.02701,
+      "landingBytes": 3609132,
+      "landingRequests": 107,
+      "longTaskMs": 14809,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 11432,
+      "cls": 0.02796,
+      "landingBytes": 3609305,
+      "landingRequests": 107,
+      "longTaskMs": 14574,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    },
+    {
+      "lcpMs": 10896,
+      "cls": 0.02664,
+      "landingBytes": 3608510,
+      "landingRequests": 107,
+      "longTaskMs": 13725,
+      "consoleErrors": 0,
+      "chunkPhase": null,
+      "pilotUrls": [
+        {
+          "url": "http://127.0.0.1:4173/styles/motion-pilot.css?v=1",
+          "bytes": 2143
+        },
+        {
+          "url": "http://127.0.0.1:4173/app/motion-pilot-loader.js",
+          "bytes": 1658
+        }
+      ]
+    }
+  ],
+  "lcpMedian": 8928,
+  "lcpMin": 6968,
+  "lcpMax": 11732,
+  "loadAvg": "5.98/4.54/4.69"
+}

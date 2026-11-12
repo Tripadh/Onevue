@@ -1,0 +1,18 @@
+{
+  "note": "Captured from a live check of the pilot build (StringTune chunk live, pinned @fiddle-digital/string-tune@1.2.7) while the pilot sections were in view. Shows the accessibility contract of string=\"split\": the source element keeps the original text in aria-label, the generated wrappers are aria-hidden, and --word-index / --char-index are published per wrapper.",
+  "headingOuterHTMLHead": "<h2 class=\"h-section problem-heading -splitted -inview\" string=\"split\" string-split=\"char-word[start]\" string-id=\"string-1\" string-inited=\"\" string-split-original-html=\"You are not six links.\" string-split-original=\"You are not six links.\" aria-label=\"You are not six links.\" style=\"--char-global-total: 18; --word-global-total: 5;\"><span aria-hidden=\"true\" class=\"-s-word\" data-split-content=\"You\" s",
+  "headingAriaLabel": "You are not six links.",
+  "headingTextContent": "You are not six links.",
+  "wordCount": 5,
+  "charCount": 18,
+  "firstWordAriaHidden": "true",
+  "wordIndices": ["0", "1", "2", "3", "4"],
+  "firstCharIndex": "0",
+  "charGlobalTotal": "18",
+  "wordGlobalTotal": "5",
+  "deviceProgress": "0",
+  "tabsProgress": "0",
+  "deviceTranslate": "0px",
+  "tabsTranslate": "0px",
+  "htmlClass": "lenis -string motion-pilot"
+}
