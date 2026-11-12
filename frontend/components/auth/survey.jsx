@@ -77,7 +77,8 @@ function SurveyOnboardingPage() {
 
       // Authoritatively route to their role dashboard
       const targetIdentity = updatedSession?.user?.identity || session.user?.identity;
-      navigate(resolveDashboardRoute(targetIdentity), { replace: true });
+      const destination = resolveDashboardRoute(targetIdentity);
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Failed to save your response. Please try again.');
     } finally {
@@ -91,7 +92,7 @@ function SurveyOnboardingPage() {
 
         {/* Page Heading & Supporting Copy */}
         <div style={{ textAlign: 'center', display: 'grid', gap: 12 }}>
-          <span className="eyebrow" style={{ color: 'var(--accent)', letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 13, fontWeight: 600 }}>
+          <span className="eyebrow" style={{ color: 'var(--accent-text)', letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 13, fontWeight: 600 }}>
             Step 3 of 3 • Community Survey
           </span>
           <h1 className="h-card" style={{ fontSize: 'clamp(28px, 4vw, 42px)', margin: 0 }}>
@@ -136,7 +137,7 @@ function SurveyOnboardingPage() {
                   padding: '16px 20px',
                   borderRadius: 16,
                   cursor: 'pointer',
-                  border: isSelected ? '2px solid var(--accent)' : '1px solid var(--line)',
+                  border: isSelected ? '2px solid var(--line-hi)' : '1px solid var(--line)',
                   background: isSelected
                     ? 'color-mix(in oklab, var(--accent) 14%, var(--glass))'
                     : 'var(--glass)',
@@ -146,7 +147,7 @@ function SurveyOnboardingPage() {
                   gap: 12,
                   transition: 'all .2s ease',
                   boxShadow: isSelected
-                    ? '0 8px 24px -6px color-mix(in oklab, var(--accent) 35%, transparent)'
+                    ? '0 8px 24px -6px color-mix(in oklab, var(--accent-text) 35%, transparent)'
                     : 'none',
                 }}
               >
@@ -169,8 +170,8 @@ function SurveyOnboardingPage() {
                     width: 20,
                     height: 20,
                     borderRadius: '50%',
-                    border: isSelected ? '6px solid var(--accent)' : '2px solid var(--line-hi)',
-                    background: isSelected ? '#fff' : 'transparent',
+                    border: isSelected ? '6px solid var(--line-hi)' : '2px solid var(--line-hi)',
+                    background: isSelected ? 'var(--text-1)' : 'transparent',
                     flex: 'none',
                     transition: 'all .2s ease',
                   }}
@@ -234,7 +235,7 @@ function SurveyOnboardingPage() {
               margin: 0,
               padding: '10px 16px',
               borderRadius: 12,
-              background: 'color-mix(in oklab, #ef4444 12%, transparent)',
+              background: 'color-mix(in oklab, var(--danger) 14%, transparent)',
             }}
           >
             {error}

@@ -35,14 +35,13 @@ function IdentityOnboardingPage() {
     setError('');
     setSaving(true);
     try {
-      await window.OV.services.auth.setIdentity(selected);
+      const updatedSession = await window.OV.services.auth.setIdentity(selected);
       toast.push({
         title: 'Identity Confirmed',
-        body: `Your domain is set to ${selected.toUpperCase()}. Next: one quick question!`,
+        body: `Your domain is set to ${selected.toUpperCase()}. Your dashboard is ready.`,
         tone: 'success',
       });
-      // Route immediately to the new survey page
-      navigate('/onboarding/survey', { replace: true });
+      navigate(resolveDashboardRoute(updatedSession.user.identity), { replace: true, state: { session: updatedSession } });
     } catch (err) {
       setError(err.message || 'Failed to save identity. Please try again.');
     } finally {
@@ -61,10 +60,10 @@ function IdentityOnboardingPage() {
   return (
     <main id="main" className="wrap" style={{ paddingTop: 100, paddingBottom: 100, minHeight: '85vh', display: 'grid', placeItems: 'center' }}>
       <div style={{ maxWidth: 840, width: '100%', display: 'grid', gap: 32 }}>
-
+        
         {/* Header */}
         <div style={{ textAlign: 'center', display: 'grid', gap: 12 }}>
-          <span className="eyebrow" style={{ color: 'var(--accent)', letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 13, fontWeight: 600 }}>Step 2 of 3 • Domain Setup</span>
+          <span className="eyebrow" style={{ color: 'var(--accent-text)', letterSpacing: '.14em', textTransform: 'uppercase', fontSize: 13, fontWeight: 600 }}>Step 2 of 3 • Domain Setup</span>
           <h1 className="h-card" style={{ fontSize: 'clamp(28px, 4vw, 42px)', margin: 0 }}>Select your identity</h1>
           <p className="muted" style={{ fontSize: 16, maxWidth: 560, margin: '0 auto' }}>
             Choose the path that fits where you are. This customizes your dashboard, available templates, and audiences.
@@ -88,18 +87,18 @@ function IdentityOnboardingPage() {
                   padding: '24px 22px',
                   borderRadius: 20,
                   cursor: 'pointer',
-                  border: isSel ? '2px solid var(--accent)' : '1px solid var(--line)',
+                  border: isSel ? '2px solid var(--line-hi)' : '1px solid var(--line)',
                   background: isSel ? 'color-mix(in oklab, var(--accent) 14%, var(--glass))' : 'var(--glass)',
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 14,
                   position: 'relative',
                   transition: 'all .25s ease',
-                  boxShadow: isSel ? '0 12px 30px -10px color-mix(in oklab, var(--accent) 40%, transparent)' : 'none',
+                  boxShadow: isSel ? '0 12px 30px -10px color-mix(in oklab, var(--accent-text) 40%, transparent)' : 'none',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span className="serif" style={{ fontSize: 24, color: isSel ? 'var(--accent)' : 'var(--text-2)' }}>
+                  <span className="serif" style={{ fontSize: 24, color: isSel ? 'var(--accent-text)' : 'var(--text-2)' }}>
                     {opt.glyph}
                   </span>
                   <span className="badge" style={{ fontSize: 11, height: 20 }}>{opt.badge}</span>
@@ -116,8 +115,8 @@ function IdentityOnboardingPage() {
                       width: 22,
                       height: 22,
                       borderRadius: '50%',
-                      border: isSel ? '6px solid var(--accent)' : '2px solid var(--line-hi)',
-                      background: isSel ? '#fff' : 'transparent',
+                      border: isSel ? '6px solid var(--line-hi)' : '2px solid var(--line-hi)',
+                      background: isSel ? 'var(--text-1)' : 'transparent',
                       transition: 'all .2s ease',
                     }}
                   />
