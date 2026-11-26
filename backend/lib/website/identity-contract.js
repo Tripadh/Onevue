@@ -14,7 +14,7 @@
 
 "use strict";
 
-const IDENTITIES = ["student", "professional", "freelancer", "creator", "business"];
+const IDENTITIES = ["student", "professional", "freelancer", "creator", "business", "personal"];
 
 /**
  * Stored content catalog. `publicKey` names the normalized PublicProfileDTO
@@ -257,6 +257,7 @@ const IDENTITY_SECTION_IDS = {
   freelancer: ["about", "experience", "skills", "projects", "services", "caseStudies", "testimonials", "media", "contact"],
   creator: ["about", "skills", "projects", "featured", "media", "contact"],
   business: ["about", "projects", "services", "products", "caseStudies", "credentials", "team", "media", "contact"],
+  personal: ["about", "skills", "projects", "featured", "media", "contact"],
 };
 
 const IDENTITY_DEFAULT_VISIBLE = {
@@ -307,6 +308,14 @@ const IDENTITY_META = {
     identityPageLabel: "Business Identity",
     identityPagePath: "/app/business/identity",
     readinessTitle: "Business identity readiness",
+  },
+  personal: {
+    label: "Personal",
+    heading: "Personal Website",
+    description: "Manage and publish your personal identity website.",
+    identityPageLabel: "Personal Profile",
+    identityPagePath: "/app/personal/identity",
+    readinessTitle: "Personal profile readiness",
   },
 };
 
@@ -368,6 +377,7 @@ const IDENTITY_SOURCE_PATHS = {
     media: ["branding"],
     contact: ["publicContact", "website"],
   },
+  personal: { about: ["displayName", "bio", "location", "status"], skills: ["interests", "hobbies", "favorites"], projects: ["cards"], featured: ["quotes"], media: ["media"], contact: ["socialLinks"] },
 };
 
 const RENDERER_SECTION_IDS = SECTION_CATALOG.map((section) => section.rendererSection);

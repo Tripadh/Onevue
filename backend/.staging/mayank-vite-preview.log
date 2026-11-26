@@ -1,0 +1,52 @@
+ UPDATE  The latest version of `serve` is 14.2.8
+ INFO  Accepting connections at http://localhost:8082
+ HTTP  17/11/2026 12:50:33 am 127.0.0.1 GET /
+ HTTP  17/11/2026 12:50:33 am 127.0.0.1 Returned 200 in 26 ms
+ HTTP  17/11/2026 12:50:52 am ::1 GET /
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 4 ms
+ HTTP  17/11/2026 12:50:52 am ::1 GET /assets/index-CtcGWvdk.js
+ HTTP  17/11/2026 12:50:52 am ::1 GET /assets/index-Su3u7DjD.css
+ HTTP  17/11/2026 12:50:52 am ::1 GET /assets/jsx-runtime-Dn_YclF2.js
+ HTTP  17/11/2026 12:50:52 am ::1 GET /assets/ThemeProvider-CQRnyewH.js
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 10 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 16 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 14 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 25 ms
+ HTTP  17/11/2026 12:50:52 am ::1 GET /profile/navbar.json
+ HTTP  17/11/2026 12:50:52 am ::1 GET /profile/home.json
+ HTTP  17/11/2026 12:50:52 am ::1 GET /profile/routes.json
+ HTTP  17/11/2026 12:50:52 am ::1 GET /images/logo.png
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 9 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 12 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 11 ms
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 11 ms
+ HTTP  17/11/2026 12:50:52 am ::1 GET /profile/social.json
+ HTTP  17/11/2026 12:50:52 am ::1 Returned 200 in 7 ms
+ HTTP  17/11/2026 12:51:45 am ::1 GET /assets/About-CK_ZLGmY.js
+ HTTP  17/11/2026 12:51:45 am ::1 GET /assets/About-D3g89hjt.css
+ HTTP  17/11/2026 12:51:45 am ::1 GET /assets/lib-x195WtjE.js
+ HTTP  17/11/2026 12:51:45 am ::1 GET /assets/Header-SmweVl4c.js
+ HTTP  17/11/2026 12:51:45 am ::1 Returned 200 in 12 ms
+ HTTP  17/11/2026 12:51:45 am ::1 Returned 200 in 8 ms
+ HTTP  17/11/2026 12:51:45 am ::1 Returned 200 in 7 ms
+ HTTP  17/11/2026 12:51:45 am ::1 Returned 200 in 9 ms
+ HTTP  17/11/2026 12:51:45 am ::1 GET /profile/about.json
+ HTTP  17/11/2026 12:51:45 am ::1 Returned 200 in 5 ms
+ HTTP  17/11/2026 12:51:49 am ::1 GET /assets/Skills-Uy7Tndk_.js
+ HTTP  17/11/2026 12:51:49 am ::1 GET /assets/Skills-Tkegzx3v.css
+ HTTP  17/11/2026 12:51:49 am ::1 Returned 200 in 7 ms
+ HTTP  17/11/2026 12:51:49 am ::1 Returned 200 in 6 ms
+ HTTP  17/11/2026 12:51:49 am ::1 GET /profile/skills.json
+ HTTP  17/11/2026 12:51:49 am ::1 Returned 200 in 5 ms
+ HTTP  17/11/2026 12:51:52 am ::1 GET /assets/Education-Cki8kIv-.js
+ HTTP  17/11/2026 12:51:52 am ::1 GET /assets/timeline-DrvUEUQi.css
+ HTTP  17/11/2026 12:51:52 am ::1 Returned 200 in 7 ms
+ HTTP  17/11/2026 12:51:52 am ::1 Returned 200 in 6 ms
+ HTTP  17/11/2026 12:51:52 am ::1 GET /profile/education.json
+ HTTP  17/11/2026 12:51:52 am ::1 Returned 200 in 5 ms
+ HTTP  17/11/2026 12:51:54 am ::1 GET /assets/Projects-B5uWm53O.js
+ HTTP  17/11/2026 12:51:54 am ::1 GET /assets/Projects-OQoXaCaW.css
+ HTTP  17/11/2026 12:51:54 am ::1 Returned 200 in 7 ms
+ HTTP  17/11/2026 12:51:54 am ::1 Returned 200 in 9 ms
+ HTTP  17/11/2026 12:51:55 am ::1 GET /profile/projects.json
+ HTTP  17/11/2026 12:51:55 am ::1 Returned 200 in 5 ms

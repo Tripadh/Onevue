@@ -10,6 +10,7 @@ const DASHBOARD_ROUTES = {
   freelancer: '/app/freelancer',
   creator: '/app/creator',
   business: '/app/business',
+  personal: '/app/personal',
 };
 
 function resolveDashboardRoute(identity) {
@@ -115,8 +116,8 @@ function OAuthRedirectHandler() {
         google_callback_google_identity_verification: 'The Google account response could not be verified. Please try again.',
         google_callback_database_connection: 'The backend could not connect to the account database.',
         google_callback_account_lookup: 'The backend could not look up the Google account.',
-        google_callback_account_conflict: 'An account already uses this email. Sign in with that account, then link Google from account settings.',
-        google_callback_account_creation: 'The account could not be created. If this email already has an account, sign in and link Google from account settings.',
+        google_callback_account_conflict: 'This Google email already belongs to a OneVue account. Sign in to that account first, then open your profile menu and choose “Connect Google sign-in.”',
+        google_callback_account_creation: 'The account could not be created. If you already have a OneVue account for this email, sign in to it and choose “Connect Google sign-in” from your profile menu.',
         google_callback_account_linking: 'The Google account could not be linked.',
         google_callback_session_creation: 'Google was verified, but the backend could not create your session.',
         google_callback_state_validation: 'The sign-in request expired or could not be verified. Start Google sign-in again.',
@@ -140,6 +141,10 @@ function OAuthRedirectHandler() {
       if (!restoredSession) {
         toast.push({ title: 'Could not restore your session', body: 'Please sign in again.', tone: 'error' });
         return;
+      }
+
+      if (params.get('reason') === 'google_linked') {
+        toast.push({ title: 'Google sign-in connected', body: 'You can now use Google to sign in to this OneVue account.', tone: 'success' });
       }
 
       if (!restoredSession.user?.identity) {
@@ -197,6 +202,11 @@ function PublicProfile() {
   const { username, onevue } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+
+  if (username && username.toLowerCase() === 'admin') {
+    return <Navigate to="/admin/login" replace />;
+  }
+
   const { data: profile, loading } = useAsync(() => SP.profile.getProfileByUsername(username), [username]);
   const { data: onevues } = useAsync(() => SP.onevues.listOnevues(), []);
   const [view, setView] = apUseState(null);
@@ -233,9 +243,83 @@ function PublicProfile() {
   );
 }
 
+/* ---------------- Lazy Admin Module Loader (Zero Public Exposure) ---------------- */
+let adminLoadingPromise = null;
+function loadAdminBundle() {
+  if (window.AdminLayout && window.AdminLogin) return Promise.resolve();
+  if (adminLoadingPromise) return adminLoadingPromise;
+
+  adminLoadingPromise = (async () => {
+    const scripts = [
+      'services/admin.js',
+      'services/template-admin.js',
+      'components/admin/AdminLayout.jsx',
+      'components/admin/AdminLogin.jsx',
+      'components/admin/AdminOverview.jsx',
+      'components/admin/AdminDomainsPage.jsx',
+      'components/admin/AdminAuditLogsPage.jsx',
+      'components/admin/AdminUsersPage.jsx',
+      'components/admin/AdminAppealsPage.jsx',
+      'components/admin/AdminCompliancePage.jsx',
+      'components/admin/AdminSessionsPage.jsx',
+      'components/dashboard/admin/TemplateSubmissionPage.jsx',
+    ];
+
+    for (const src of scripts) {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(`Could not load ${src}`);
+      const code = await res.text();
+      if (src.endsWith('.jsx')) {
+        const transformed = window.Babel.transform(code, {
+          presets: ['react'],
+          filename: src,
+        }).code;
+        (0, eval)(transformed);
+      } else {
+        (0, eval)(code);
+      }
+    }
+  })();
+  return adminLoadingPromise;
+}
+
+function AdminLazyRoute({ componentName, tab }) {
+  const [loaded, setLoaded] = apUseState(Boolean(window.AdminLayout && window[componentName]));
+  const [error, setError] = apUseState(null);
+
+  apUseEffect(() => {
+    if (window.AdminLayout && window[componentName]) {
+      setLoaded(true);
+      return;
+    }
+    let isMounted = true;
+    loadAdminBundle()
+      .then(() => {
+        if (isMounted) setLoaded(true);
+      })
+      .catch((err) => {
+        if (isMounted) setError(err.message || 'Failed to load admin module.');
+      });
+    return () => { isMounted = false; };
+  }, [componentName]);
+
+  if (error) return <div role="alert" style={{ padding: 40, color: '#ef4444' }}>Admin module error: {error}</div>;
+  if (!loaded) return <div style={{ padding: 40, textAlign: 'center' }}><span className="spin" style={{ display: 'inline-block', width: 24, height: 24, marginBottom: 8 }} /><div>Loading admin workspace...</div></div>;
+
+  const PageComponent = window[componentName];
+  if (!PageComponent) return null;
+
+  if (tab && window.AdminLayout) {
+    const Layout = window.AdminLayout;
+    return <Layout activeTab={tab}><PageComponent /></Layout>;
+  }
+  return <PageComponent />;
+}
+
 function App() {
   const location = ReactRouterDOM.useLocation();
-  const isAuthRoute = ['/login', '/signup', '/forgot-password'].includes(location.pathname);
+  const isAdminRoute = location.pathname.startsWith('/admin');
+  const isAuthRoute = ['/login', '/signup', '/forgot-password'].includes(location.pathname) || isAdminRoute;
   return (
     <>
       <ToastProvider>
@@ -266,7 +350,7 @@ function App() {
             <Route path="/app/student/analytics/links/:linkId" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/website" element={<ProtectedDashboardRoute expectedRole="student" />} />
             <Route path="/app/student/website/preview" element={<ProtectedDashboardRoute expectedRole="student" />} />
-            {['professional', 'freelancer', 'creator', 'business'].flatMap((role) => {
+            {['professional', 'freelancer', 'creator', 'business', 'personal'].flatMap((role) => {
               const base = `/app/${role}`;
               const dashboard = <ProtectedDashboardRoute expectedRole={role} />;
               const cardsHome = <Navigate to={`${base}/visiting-card/overview`} replace />;
@@ -288,6 +372,20 @@ function App() {
                 <Route key={`${base}/website/preview`} path={`${base}/website/preview`} element={dashboard} />,
               ];
             })}
+
+            {/* Dedicated Organization Admin Portal (Lazy Loaded On-Demand Only) */}
+            <Route path="/admin/login" element={<AdminLazyRoute componentName="AdminLogin" />} />
+            <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/admin/overview" element={<AdminLazyRoute componentName="AdminOverview" />} />
+            <Route path="/admin/dashboard" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/admin/domains" element={<AdminLazyRoute componentName="AdminDomainsPage" tab="domains" />} />
+            <Route path="/admin/logs" element={<AdminLazyRoute componentName="AdminAuditLogsPage" tab="logs" />} />
+            <Route path="/admin/users" element={<AdminLazyRoute componentName="AdminUsersPage" tab="users" />} />
+            <Route path="/admin/appeals" element={<AdminLazyRoute componentName="AdminAppealsPage" tab="appeals" />} />
+            <Route path="/admin/compliance" element={<AdminLazyRoute componentName="AdminCompliancePage" tab="compliance" />} />
+            <Route path="/admin/sessions" element={<AdminLazyRoute componentName="AdminSessionsPage" tab="sessions" />} />
+            <Route path="/admin/templates" element={<AdminLazyRoute componentName="TemplateSubmissionPage" tab="templates" />} />
+
             <Route path="/card/:username" element={<PublicVisitingCard />} />
             <Route path="/v/:username" element={<PublicVisitingCard />} />
             <Route path="/:username" element={<PublicProfile />} />

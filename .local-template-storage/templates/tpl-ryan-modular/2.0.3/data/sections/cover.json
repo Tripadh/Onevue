@@ -1,0 +1,74 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Welcome!",
+        "title_short_nav": "About me",
+        "title_long_prefix": "Hello...",
+        "title_long": "I'm {{Sarah Jenkins!}}"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticleInlineList",
+      "locales": {},
+      "settings": {
+        "order_items_by": "id",
+        "order_items_sort": "asc",
+        "display_as_list_if_width_is_lower_than": 380
+      },
+      "items": [
+        {
+          "id": 1,
+          "label": "Seattle, WA",
+          "link": {
+            "href": "",
+            "tooltipString": ""
+          },
+          "faIcon": "pi pi-map-marker"
+        },
+        {
+          "id": 2,
+          "label": "sarah.jenkins@infra-lead.io",
+          "link": {
+            "href": "mailto:sarah.jenkins@infra-lead.io",
+            "tooltipString": "email_me"
+          },
+          "faIcon": "fa-regular fa-envelope"
+        },
+        {
+          "id": 3,
+          "label": "github",
+          "link": {
+            "href": "https://github.com/sjenkins-infra",
+            "tooltipString": "github"
+          },
+          "faIcon": "fa-brands fa-github"
+        },
+        {
+          "id": 4,
+          "label": "linkedin",
+          "link": {
+            "href": "https://linkedin.com/in/sarahjenkins-lead",
+            "tooltipString": "linkedin"
+          },
+          "faIcon": "fa-brands fa-linkedin"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "component": "ArticleText",
+      "locales": {
+        "en": {
+          "title": "A bit about {{myself}}",
+          "text": "10+ years engineering resilient cloud platforms, distributed tracing, and kubernetes operators."
+        }
+      },
+      "settings": {},
+      "items": null
+    }
+  ]
+}

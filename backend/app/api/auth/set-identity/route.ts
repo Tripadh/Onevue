@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { applyCorsHeaders, preflightResponse } from "../../../../lib/cors";
 import connectToDatabase from "../../../../lib/db";
 import { ensureStudentProfile } from "../../../../lib/ensure-student-profile";
+import PersonalProfile from "../../../../models/PersonalProfile";
 import User, { IdentityType } from "../../../../models/User";
 import { verifySessionToken } from "../../../../lib/auth";
 import { createSession, issueSessionCookie } from "../../../../lib/session";
@@ -12,6 +13,7 @@ const VALID_IDENTITIES: IdentityType[] = [
   "freelancer",
   "creator",
   "business",
+  "personal",
 ];
 
 function json(req: Request, body: unknown, init?: { status?: number }) {
@@ -78,6 +80,8 @@ export async function POST(req: Request) {
 
     if (canonicalIdentity === "student") {
       await ensureStudentProfile(user);
+    } else if (canonicalIdentity === "personal") {
+      await PersonalProfile.findOneAndUpdate({ userId: user._id }, { $setOnInsert: { userId: user._id, displayName: user.name } }, { upsert: true, new: true });
     }
 
     const session = await createSession(user, req);

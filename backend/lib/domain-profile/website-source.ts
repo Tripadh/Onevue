@@ -12,6 +12,7 @@ import ProfessionalProfile from "../../models/ProfessionalProfile";
 import FreelancerProfile from "../../models/FreelancerProfile";
 import CreatorProfile from "../../models/CreatorProfile";
 import BusinessProfile from "../../models/BusinessProfile";
+import PersonalProfile from "../../models/PersonalProfile";
 import { recordIdsForIdentity, isCustomIdentity } from "../custom-fields/builtins";
 import { contentDerivedRecordId } from "../record-identity";
 import { projectPublicDomainProfile } from "./public-projection";
@@ -20,7 +21,7 @@ import { isAssetId } from "../storage/keys";
 
 type Row = Record<string, unknown>;
 
-export type DomainIdentity = "professional" | "freelancer" | "creator" | "business";
+export type DomainIdentity = "professional" | "freelancer" | "creator" | "business" | "personal";
 
 interface ProfileLookupModel {
   findOne: (filter: Row) => Promise<unknown>;
@@ -53,6 +54,7 @@ const DOMAIN_MODELS: Record<DomainIdentity, unknown> = {
   freelancer: FreelancerProfile,
   creator: CreatorProfile,
   business: BusinessProfile,
+  personal: PersonalProfile,
 };
 
 function asLookup(model: unknown): ProfileLookupModel {
@@ -160,6 +162,10 @@ function presentStudent(plain: Row, delivery: Delivery): Row {
 
 function rows(value: unknown): Row[] {
   return Array.isArray(value) ? value.filter((v): v is Row => !!v && typeof v === "object") : [];
+}
+
+function orderedRows(value: unknown): Row[] {
+  return rows(value).slice().sort((left, right) => Number(left.order || 0) - Number(right.order || 0));
 }
 
 function strings(value: unknown): string[] {
@@ -651,6 +657,18 @@ const MAPPERS: Record<DomainIdentity, (profile: Row, delivery: Delivery) => Row>
   freelancer: freelancerSource,
   creator: creatorSource,
   business: businessSource,
+  personal: (profile, delivery) => ({
+    preferredName: str(profile.displayName), headline: str(profile.status), bio: str(profile.bio), city: str(profile.location),
+    statusMessage: str(profile.statusMessage),
+    profilePhoto: isAssetId(str(profile.avatarAssetId)) ? deliveryPath(str(profile.avatarAssetId), delivery.ownerId, delivery.mode) : undefined,
+    bannerPhoto: isAssetId(str(profile.bannerAssetId)) ? deliveryPath(str(profile.bannerAssetId), delivery.ownerId, delivery.mode) : undefined,
+    links: orderedRows(profile.socialLinks).filter((link) => link.visible !== false).map((link) => ({ id: rowId(link, "social", 0), platform: str(link.provider), url: str(link.url), label: str(link.label), visibility: "public" })),
+    projects: orderedRows(profile.cards).filter((card) => card.visibility !== "private").map((card) => ({ id: str(card.id), title: str(card.title), shortDescription: str(card.description), liveUrl: str(card.url), imageUrl: isAssetId(str(card.assetId)) ? deliveryPath(str(card.assetId), delivery.ownerId, delivery.mode) : undefined })),
+    skills: [...orderedRows(profile.interests), ...orderedRows(profile.hobbies), ...orderedRows(profile.favorites)].filter((item) => item.visibility !== "private").map((item) => ({ id: str(item.id), name: str(item.title), category: str(item.category), proficiency: "Personal" })),
+    achievements: orderedRows(profile.quotes).filter((quote) => quote.visibility !== "private").map((quote) => ({ id: str(quote.id), title: str(quote.text), description: str(quote.author), category: "quote" })),
+    media: orderedRows(profile.media).filter((item) => item.visibility !== "private").map((item) => ({ id: str(item.id), title: str(item.caption), mediaType: str(item.type), mediaUrl: item.assetId && isAssetId(str(item.assetId)) ? deliveryPath(str(item.assetId), delivery.ownerId, delivery.mode) : item.type === "youtube" ? `https://www.youtube.com/watch?v=${encodeURIComponent(str(item.providerId))}` : item.type === "spotify" ? `https://open.spotify.com/${str(item.providerId).replace(":", "/")}` : "", category: "personal" })),
+    customLayout: profile.customLayout,
+  }),
 };
 
 /** Maps a stored domain profile into the StudentProfile-shaped record used by toPublicProfileDTO. */
@@ -684,7 +702,7 @@ export async function loadWebsiteSource(
     return {
       identity,
       source: domainProfileToPublicSource(identity, doc, delivery),
-      recordIds: recordIdsForIdentity(identity, doc),
+      recordIds: isCustomIdentity(identity) ? recordIdsForIdentity(identity, doc) : {},
       updatedAt: doc.updatedAt as Date | string | undefined,
     };
   }
@@ -772,5 +790,7 @@ export async function loadCardSeedFields(user: SourceUser): Promise<CardSeedFiel
         phone: pick(contact.phone),
       };
     }
+    case "personal":
+      return { headline: pick(p.status, p.statusMessage, p.bio), institution: pick(p.location) };
   }
 }

@@ -8,6 +8,7 @@
     { id: 'freelancer', name: 'Freelancer', line: 'Services, rates and case studies that clients can book from a single link.', sections: ['Services', 'Case studies', 'Rates', 'Client reviews'], glyph: 'III' },
     { id: 'creator', name: 'Creator', line: 'Your work, audience and partnerships, presented like a media kit.', sections: ['Featured work', 'Audience', 'Partnerships', 'Press'], glyph: 'IV' },
     { id: 'business', name: 'Business', line: 'A company identity with verified registration, team and offerings.', sections: ['Company', 'Team', 'Offerings', 'Registration'], glyph: 'V' },
+    { id: 'personal', name: 'Personal', line: 'A personal space for your interests, stories, social presence, and favorite things.', sections: ['About', 'Social links', 'Interests', 'Favorites'], glyph: 'VI' },
   ];
 
   /** @param {string} raw */

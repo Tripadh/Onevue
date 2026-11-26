@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { preflightResponse } from "../../../../../lib/cors";
 import connectToDatabase from "../../../../../lib/db";
 import { verifyAuth } from "../../../../../lib/auth";
-import UserWebsiteConfig, {
-  APPROVED_TEMPLATES,
-  ApprovedTemplateId,
-} from "../../../../../models/UserWebsiteConfig";
+import UserWebsiteConfig from "../../../../../models/UserWebsiteConfig";
+import type { IWebsiteCustomization } from "../../../../../models/UserWebsiteConfig";
 import PublishedProfileRevision from "../../../../../models/PublishedProfileRevision";
-import { presentationForTemplate } from "../../../../../lib/templates/registry";
+import { getTemplate, presentationForTemplate } from "../../../../../lib/templates/registry";
+import { validateEligibleTemplateSelection } from "../../../../../lib/template-registry-extension";
+import { PUBLIC_PROFILE_SCHEMA_VERSION } from "../../../../../lib/public-profile-dto";
 
 export function OPTIONS(req: Request) {
   return preflightResponse(req.headers.get("origin"));
@@ -48,19 +48,12 @@ export async function GET(req: Request) {
       }
     }
 
-    // Legacy or hand-edited rows may hold an id that is no longer registered.
-    // Reads report the only approved adapter; writes still reject anything else.
-    const storedTemplateId = String(config.selectedTemplateId || "magicui-portfolio");
-    const selectedTemplateId = APPROVED_TEMPLATES.includes(storedTemplateId as ApprovedTemplateId)
-      ? storedTemplateId
-      : "magicui-portfolio";
-
     return NextResponse.json(
       {
         success: true,
         config: {
           username: config.username,
-          selectedTemplateId,
+          selectedTemplateId: config.selectedTemplateId || "magicui-portfolio",
           selectedTemplateVersion: config.selectedTemplateVersion,
           customization: config.customization,
           status: config.status,
@@ -125,18 +118,23 @@ export async function PUT(req: Request) {
       );
     }
 
-    // Validate Template ID
-    if (body.selectedTemplateId !== undefined) {
-      if (!APPROVED_TEMPLATES.includes(body.selectedTemplateId as ApprovedTemplateId)) {
-        return NextResponse.json(
-          {
-            message: `Template '${body.selectedTemplateId}' is not in the approved template registry. Approved templates: ${APPROVED_TEMPLATES.join(
-              ", "
-            )}`,
-          },
-          { status: 400 }
-        );
-      }
+    if (
+      body.selectedTemplateId !== undefined &&
+      (typeof body.selectedTemplateId !== "string" || !body.selectedTemplateId.trim())
+    ) {
+      return NextResponse.json(
+        { message: "Template ID is required.", code: "TEMPLATE_ID_REQUIRED" },
+        { status: 400 }
+      );
+    }
+    if (
+      body.selectedTemplateVersion !== undefined &&
+      (typeof body.selectedTemplateVersion !== "string" || !body.selectedTemplateVersion.trim())
+    ) {
+      return NextResponse.json(
+        { message: "Template version is required.", code: "VERSION_REQUIRED" },
+        { status: 400 }
+      );
     }
 
     if (body.customization !== undefined) {
@@ -174,23 +172,125 @@ export async function PUT(req: Request) {
     }
 
     let config = await UserWebsiteConfig.findOne({ userId: auth.user._id });
-    const templateId = String(
-      body.selectedTemplateId || config?.selectedTemplateId || "magicui-portfolio"
-    );
+    const hasTemplateSelection =
+      body.selectedTemplateId !== undefined || body.selectedTemplateVersion !== undefined;
+    const currentTemplateId = String(config?.selectedTemplateId || "magicui-portfolio");
+    const templateId =
+      body.selectedTemplateId !== undefined
+        ? body.selectedTemplateId.trim()
+        : currentTemplateId;
+    const switchingTemplate =
+      body.selectedTemplateId !== undefined && templateId !== currentTemplateId;
+    const requestedTemplateVersion =
+      body.selectedTemplateVersion !== undefined
+        ? body.selectedTemplateVersion.trim()
+        : !config || switchingTemplate
+          ? "latest"
+          : String(config.selectedTemplateVersion || "latest");
+
+    let templateValidation:
+      | Awaited<ReturnType<typeof validateEligibleTemplateSelection>>
+      | undefined;
+    if (!config || hasTemplateSelection) {
+      templateValidation = await validateEligibleTemplateSelection(
+        templateId,
+        requestedTemplateVersion,
+        PUBLIC_PROFILE_SCHEMA_VERSION
+      );
+      if (!templateValidation.valid) {
+        return NextResponse.json(
+          {
+            message: templateValidation.error,
+            code: templateValidation.code,
+          },
+          { status: 400 }
+        );
+      }
+    }
+    const templateVersion =
+      templateValidation?.resolvedVersion || requestedTemplateVersion;
+
     let presentation: ReturnType<typeof presentationForTemplate> | null = null;
-    if (body.customization !== undefined) {
+    if (body.customization !== undefined || !config) {
       const current =
         config?.customization && typeof (config.customization as { toObject?: () => object }).toObject === "function"
           ? (config.customization as { toObject: () => object }).toObject()
           : config?.customization || {};
       try {
-        presentation = presentationForTemplate(templateId, {
-          ...current,
-          ...body.customization,
-        }, auth.user.identity);
+        if (getTemplate(templateId)) {
+          presentation = presentationForTemplate(
+            templateId,
+            { ...current, ...body.customization },
+            auth.user.identity
+          );
+        } else {
+          if (!templateValidation) {
+            templateValidation = await validateEligibleTemplateSelection(
+              templateId,
+              templateVersion,
+              PUBLIC_PROFILE_SCHEMA_VERSION
+            );
+          }
+          if (!templateValidation.valid || !templateValidation.release) {
+            return NextResponse.json(
+              {
+                message: templateValidation.error || "The selected template release is unavailable.",
+                code: templateValidation.code || "TEMPLATE_UNKNOWN",
+              },
+              { status: 400 }
+            );
+          }
+
+          const options = templateValidation.release.customizationOptions || {};
+          const supportedSections = templateValidation.release.supportedSections || [];
+          const requested = body.customization || {};
+          const merged = { ...current, ...requested };
+          if (
+            requested.accentColor !== undefined &&
+            (!options.supportsAccentColor ||
+              !/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(requested.accentColor).trim()))
+          ) {
+            throw new Error("This template does not support the requested accent color.");
+          }
+          if (
+            requested.themeMode !== undefined &&
+            !options.allowedThemeModes?.includes(requested.themeMode)
+          ) {
+            throw new Error("This template does not support the requested theme.");
+          }
+          if (requested.visibleSections !== undefined) {
+            if (
+              !Array.isArray(requested.visibleSections) ||
+              requested.visibleSections.some((section: unknown) =>
+                typeof section !== "string" || !supportedSections.includes(section)
+              )
+            ) {
+              throw new Error("Unsupported section visibility for this template.");
+            }
+          }
+          if (merged.accentColor === undefined && options.supportsAccentColor) {
+            merged.accentColor = options.defaultAccentColor;
+          }
+          if (merged.themeMode === undefined) {
+            merged.themeMode = options.defaultThemeMode;
+          }
+          if (merged.visibleSections === undefined) {
+            merged.visibleSections = supportedSections;
+          }
+          presentation = merged;
+        }
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Invalid appearance settings.";
         return NextResponse.json({ message }, { status: 400 });
+      }
+    }
+
+    if (presentation) {
+      const savedEditorOverrides = switchingTemplate
+        ? {}
+        : (config?.customization as IWebsiteCustomization | undefined)?.editorOverrides;
+      if (savedEditorOverrides !== undefined || switchingTemplate) {
+        (presentation as IWebsiteCustomization).editorOverrides = savedEditorOverrides || {};
       }
     }
 
@@ -205,18 +305,22 @@ export async function PUT(req: Request) {
       config = new UserWebsiteConfig({
         userId: auth.user._id,
         username: normalizedUsername,
-        selectedTemplateId: body.selectedTemplateId || "magicui-portfolio",
-        selectedTemplateVersion: body.selectedTemplateVersion || "1.0.0",
+        selectedTemplateId: templateId,
+        selectedTemplateVersion: templateVersion,
         customization: presentation || undefined,
         status: "draft",
       });
     } else {
       if (normalizedUsername) config.username = normalizedUsername;
-      if (body.selectedTemplateId) config.selectedTemplateId = body.selectedTemplateId;
-      if (body.selectedTemplateVersion) config.selectedTemplateVersion = body.selectedTemplateVersion;
+      if (hasTemplateSelection) {
+        config.selectedTemplateId = templateId;
+        config.selectedTemplateVersion = templateVersion;
+      }
       if (presentation) {
         config.customization = presentation;
-        config.markModified("customization");
+        if (typeof config.markModified === "function") {
+          config.markModified("customization");
+        }
       }
       if (body.status === "draft" || body.status === "suspended") {
         config.status = body.status;

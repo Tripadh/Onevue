@@ -5,7 +5,11 @@ import connectToDatabase from "../../../../../lib/db";
 import { verifyAuth } from "../../../../../lib/auth";
 import UserWebsiteConfig from "../../../../../models/UserWebsiteConfig";
 import PublishedProfileRevision from "../../../../../models/PublishedProfileRevision";
-import { toPublicProfileDTO, computeSnapshotChecksum } from "../../../../../lib/public-profile-dto";
+import {
+  toPublicProfileDTO,
+  computeSnapshotChecksum,
+  PUBLIC_PROFILE_SCHEMA_VERSION,
+} from "../../../../../lib/public-profile-dto";
 import { loadWebsiteSource } from "../../../../../lib/domain-profile/website-source";
 import { collectPublicAssetIds } from "../../../../../lib/storage/asset-refs";
 import { getTemplate, presentationForTemplate } from "../../../../../lib/templates/registry";
@@ -13,6 +17,7 @@ import { isAllowedProfilePhotoKey } from "../../../../../lib/storage/legacy-phot
 import { ProfileValidationError } from "../../../../../lib/domain-profile/validate";
 import { assertProfileAssetRefs } from "../../../../../lib/storage/asset-service";
 import { collectCustomAssetBindings } from "../../../../../lib/custom-fields";
+import { validateEligibleTemplateSelection } from "../../../../../lib/template-registry-extension";
 
 function collectLegacyPhotoKeys(snapshotText: string): string[] {
   const found = new Set<string>();
@@ -85,11 +90,19 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!getTemplate(config.selectedTemplateId || "magicui-portfolio")) {
+    const templateId = (config.selectedTemplateId || "magicui-portfolio").trim();
+    const templateVersion = (config.selectedTemplateVersion || "1.0.0").trim();
+    const templateValidation = await validateEligibleTemplateSelection(
+      templateId,
+      templateVersion,
+      PUBLIC_PROFILE_SCHEMA_VERSION
+    );
+    if (!templateValidation.valid) {
       return NextResponse.json(
         {
           success: false,
-          message: `Template '${config.selectedTemplateId}' is not registered. Select an approved template before publishing.`,
+          code: templateValidation.code,
+          message: `Template selection is not eligible for publication: ${templateValidation.error}`,
         },
         { status: 400 }
       );
@@ -178,8 +191,8 @@ export async function POST(req: Request) {
       username: config.username,
       canonicalUrl: publicUrl,
       publishedAt,
-      templateId: config.selectedTemplateId || "magicui-portfolio",
-      templateVersion: config.selectedTemplateVersion || "1.0.0",
+      templateId,
+      templateVersion,
       user: { name: auth.user.name, profilePhotoKey: auth.user.profilePhotoKey },
       identity: website?.identity,
       ownerId: String(auth.user._id),
@@ -209,7 +222,38 @@ export async function POST(req: Request) {
         config.customization && typeof (config.customization as { toObject?: () => object }).toObject === "function"
           ? (config.customization as { toObject: () => object }).toObject()
           : config.customization || {};
-      presentation = presentationForTemplate(config.selectedTemplateId || "magicui-portfolio", storedCustomization, website?.identity as never);
+      if (getTemplate(templateId)) {
+        presentation = presentationForTemplate(
+          templateId,
+          storedCustomization,
+          website?.identity as never
+        );
+      } else {
+        const options = templateValidation.release?.customizationOptions || {};
+        const supportedSections = templateValidation.release?.supportedSections || [];
+        const accentColor = String(storedCustomization.accentColor || "");
+        const themeMode = String(storedCustomization.themeMode || "");
+        const visibleSections = Array.isArray(storedCustomization.visibleSections)
+          ? storedCustomization.visibleSections.filter(
+              (section: unknown): section is string =>
+                typeof section === "string" && supportedSections.includes(section)
+            )
+          : supportedSections;
+
+        presentation = {
+          ...(options.supportsAccentColor
+            ? {
+                accentColor: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(accentColor)
+                  ? accentColor
+                  : options.defaultAccentColor || "#3b82f6",
+              }
+            : {}),
+          themeMode: options.allowedThemeModes?.includes(themeMode)
+            ? themeMode
+            : options.defaultThemeMode || "system",
+          visibleSections,
+        };
+      }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Invalid appearance settings.";
       return NextResponse.json({ success: false, message }, { status: 400 });
@@ -243,8 +287,8 @@ export async function POST(req: Request) {
         userId: auth.user._id,
         websiteConfigId: config._id,
         revisionNumber: nextRevisionNumber,
-        templateId: config.selectedTemplateId || "magicui-portfolio",
-        templateVersion: config.selectedTemplateVersion || "1.0.0",
+        templateId,
+        templateVersion,
         snapshot: dto,
         checksum,
         publishedAt,

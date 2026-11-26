@@ -1,0 +1,116 @@
+{
+  "$schema": "https://onevue.id/schemas/template.v2.json",
+  "id": "tpl-devportfolio",
+  "name": "DevPortfolio Astro",
+  "version": "1.0.0",
+  "author": "Ryan Fitzgerald",
+  "upstreamRepository": "https://github.com/RyanFitzgerald/devportfolio.git",
+  "previewImage": "/templates/previews/tpl-devportfolio.png",
+  "primaryDomain": "student",
+  "supportedDomains": [
+    "student",
+    "professional",
+    "creator",
+    "freelancer"
+  ],
+  "isUniversal": true,
+  "framework": "Astro",
+  "frameworkVersion": "5.12.3",
+  "runtime": "static-html",
+  "bundler": "Vite",
+  "language": "TypeScript",
+  "styling": {
+    "engine": "Tailwind CSS v4",
+    "scoped": true,
+    "darkMode": true,
+    "themeTokens": {
+      "accent": "accentColor",
+      "background": "#0a0a0a",
+      "foreground": "#fafafa"
+    }
+  },
+  "capabilities": {
+    "colorCustomization": true,
+    "typographyCustomization": false,
+    "sectionOrdering": true,
+    "sectionToggling": true,
+    "imageUploads": {
+      "avatar": true,
+      "projectThumbnails": false,
+      "coverPhoto": false
+    },
+    "animation": "CSS Transitions",
+    "threeD": false
+  },
+  "license": {
+    "type": "MIT",
+    "gateStatus": "VERIFIED_APPROVED",
+    "commercialUsePermitted": true,
+    "attributionRequired": true,
+    "file": "LICENSE.md"
+  },
+  "integration": {
+    "status": "READY_PILOT",
+    "adapter": "astro-config-injector",
+    "difficulty": "Low",
+    "recommendedRole": "Pilot 1 (Simple / Minimalist High-Performance SSG)"
+  },
+  "requiredProfileFields": [
+    "fullName",
+    "headline",
+    "shortBio",
+    "contactEmail"
+  ],
+  "optionalProfileFields": [
+    "location",
+    "socialLinks",
+    "skills",
+    "projects"
+  ],
+  "sections": [
+    {
+      "id": "hero",
+      "label": "Hero & Introduction",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["heading", "subheading", "socialLinks"]
+    },
+    {
+      "id": "about",
+      "label": "About Me",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["richText"]
+    },
+    {
+      "id": "skills",
+      "label": "Skills & Technologies",
+      "required": false,
+      "repeatable": false,
+      "blocks": ["skillBadges"]
+    },
+    {
+      "id": "projects",
+      "label": "Featured Projects",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["projectCard", "tagList", "externalLink"]
+    }
+  ],
+  "editor": {
+    "enabled": true,
+    "textSlots": [
+      { "id": "hero-name", "label": "Name heading", "dataPath": "name", "maxLength": 80 },
+      { "id": "hero-title", "label": "Hero title", "dataPath": "title", "maxLength": 120 },
+      { "id": "hero-description", "label": "Hero description", "dataPath": "description", "maxLength": 280 }
+    ],
+    "imageSlots": [],
+    "typography": { "fonts": [], "sizes": [] },
+    "palettes": [
+      { "id": "blue", "label": "Blue", "accentColor": "#1d4ed8" },
+      { "id": "violet", "label": "Violet", "accentColor": "#7c3aed" },
+      { "id": "emerald", "label": "Emerald", "accentColor": "#059669" }
+    ]
+  }
+}
+

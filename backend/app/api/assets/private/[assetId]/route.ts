@@ -13,7 +13,7 @@ export function OPTIONS(req: Request) {
 
 export async function GET(
   req: Request,
-  context: { params: Promise<{ assetId: string }> | { assetId: string } }
+  context: { params: Promise<{ assetId: string }> }
 ) {
   try {
     const params = await context.params;

@@ -1,0 +1,65 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Skills",
+        "title_short_nav": "Skills",
+        "title_long_prefix": "Technical",
+        "title_long": "{{Core}} Capabilities"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticleSkills",
+      "locales": {},
+      "settings": {
+        "order_items_by": "id",
+        "order_items_sort": "asc"
+      },
+      "items": [
+        {
+          "id": 1,
+          "faIcon": "fa-solid fa-code",
+          "value": 90,
+          "locales": {
+            "en": {
+              "title": "Kubernetes"
+            }
+          }
+        },
+        {
+          "id": 2,
+          "faIcon": "fa-solid fa-code",
+          "value": 90,
+          "locales": {
+            "en": {
+              "title": "Rust"
+            }
+          }
+        },
+        {
+          "id": 3,
+          "faIcon": "fa-solid fa-code",
+          "value": 90,
+          "locales": {
+            "en": {
+              "title": "Go"
+            }
+          }
+        },
+        {
+          "id": 4,
+          "faIcon": "fa-solid fa-code",
+          "value": 90,
+          "locales": {
+            "en": {
+              "title": "Terraform"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

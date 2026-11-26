@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { fetchPublishedProfile, getAnalyticsEventsEndpoint, getPublicApiOrigin } from "@/lib/onevue-api";
+import { getAnalyticsEventsEndpoint, getPublicApiOrigin } from "@/lib/onevue-api";
+import { getPublishedProfile } from "@/lib/onevue-profile-route";
 import { adaptOneVueProfile, resolveAvatarUrl } from "@/lib/onevue-profile-adapter";
 import { PortfolioClientWrapper } from "@/components/portfolio-client-wrapper";
 
@@ -30,7 +31,7 @@ export async function generateMetadata({
   params,
 }: PublicProfilePageProps): Promise<Metadata> {
   const { username } = await params;
-  const result = await fetchPublishedProfile(username);
+  const result = await getPublishedProfile(username);
 
   if (!result.success || !result.data) {
     return {
@@ -87,7 +88,7 @@ export default async function PublicProfilePage({
   params,
 }: PublicProfilePageProps) {
   const { username } = await params;
-  const result = await fetchPublishedProfile(username);
+  const result = await getPublishedProfile(username);
 
   if (!result.success || !result.data) {
     if (result.notFound) {

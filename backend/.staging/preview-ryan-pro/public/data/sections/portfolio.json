@@ -1,0 +1,52 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Projects",
+        "title_short_nav": "Projects",
+        "title_long_prefix": "Showcase of my",
+        "title_long": "{{Featured}} Projects"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticlePortfolio",
+      "locales": {
+        "en": {
+          "category_all": "All",
+          "category_projects": "Projects"
+        }
+      },
+      "settings": {
+        "categorize_by": [
+          "category_projects"
+        ],
+        "order_items_by": "id",
+        "order_items_sort": "asc"
+      },
+      "items": [
+        {
+          "id": "proj_mesh_01",
+          "categoryId": "category_projects",
+          "faIcon": "fa-solid fa-laptop-code",
+          "preview": {
+            "links": []
+          },
+          "locales": {
+            "en": {
+              "title": "Zero-Trust Mesh Operator",
+              "text": "Production Kubernetes operator automating mTLS certificate rotations.",
+              "tags": [
+                "Rust",
+                "Kubernetes",
+                "eBPF"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

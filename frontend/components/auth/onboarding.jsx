@@ -56,6 +56,7 @@ function IdentityOnboardingPage() {
     { id: 'freelancer', title: 'Freelancer', desc: 'For independent professionals presenting services, pricing, portfolios, and client-facing information.', glyph: 'III', badge: 'Services' },
     { id: 'creator', title: 'Creator', desc: 'For creators showcasing content, social links, featured work, and collaborations.', glyph: 'IV', badge: 'Media' },
     { id: 'business', title: 'Business', desc: 'For companies presenting their organization, services, branding, business credentials, and contact details.', glyph: 'V', badge: 'Company' },
+    { id: 'personal', title: 'Personal', desc: 'For people building a personal website around their interests, favorite things, and social presence.', glyph: 'VI', badge: 'Personal' },
   ];
 
   return (
@@ -71,7 +72,7 @@ function IdentityOnboardingPage() {
           </p>
         </div>
 
-        {/* 5 Options Grid */}
+        {/* Identity options grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
           {options.map(opt => {
             const isSel = selected === opt.id;

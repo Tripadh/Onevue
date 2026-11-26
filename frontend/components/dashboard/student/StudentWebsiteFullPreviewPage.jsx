@@ -11,6 +11,9 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
   const toast = useToast();
   const [loading, setLoading] = sUseState(true);
   const [previewData, setPreviewData] = sUseState(null);
+  const [renderedPreviewUrl, setRenderedPreviewUrl] = sUseState(null);
+  const [directPreviewData, setDirectPreviewData] = sUseState(null);
+  const [renderError, setRenderError] = sUseState(null);
   const [viewport, setViewport] = sUseState('desktop'); // 'desktop' | 'mobile'
   const [publishing, setPublishing] = sUseState(false);
 
@@ -19,6 +22,9 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
   const token = session?.token || (window.OV?.core?.db?.get('session')?.token);
 
   const fetchPreview = sUseCallback(async () => {
+    setRenderError(null);
+    setRenderedPreviewUrl(null);
+    setDirectPreviewData(null);
     if (!token) {
       setLoading(false);
       return;
@@ -35,9 +41,37 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
         const data = await res.json();
         if (data && data.success) {
           setPreviewData(data);
+          const tmplId = data.config?.selectedTemplateId;
+          const tmplVer = data.config?.selectedTemplateVersion;
+          if (tmplId) {
+            const rendered = await fetch(`${apiBase}/templates/preview`, {
+              method: "POST",
+              credentials: "include",
+              headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                templateId: tmplId,
+                templateVersion: tmplVer,
+                editorOverrides: data.config?.customization?.editorOverrides,
+              }),
+            });
+            const rawRenderText = await rendered.text();
+            let renderData;
+            try {
+              renderData = JSON.parse(rawRenderText);
+            } catch {
+              throw new Error("Backend server error while rendering template preview.");
+            }
+            if (!rendered.ok) throw new Error(renderData.message || "Could not render the selected template.");
+            if (renderData.renderMode === "nextjs-direct") {
+              setDirectPreviewData(renderData);
+            } else if (renderData.previewUrl) {
+              setRenderedPreviewUrl(renderData.previewUrl);
+            }
+          }
         }
       }
     } catch (err) {
+      setRenderError(err.message || "Could not load the selected template preview.");
       console.warn('Could not load preview in separate page:', err);
     } finally {
       setLoading(false);
@@ -80,6 +114,7 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
 
   const username = previewData?.config?.username || session?.user?.username || 'student';
   const publicLiveUrl = `${portfolioBase}/p/${username}`;
+  const integratedTemplateSelected = ["tpl-devportfolio", "tpl-mayank-vite", "tpl-ryan-modular"].includes(previewData?.config?.selectedTemplateId);
   const themeMode = previewData?.config?.customization?.themeMode || 'system';
   const dto = previewData?.dto;
 
@@ -194,19 +229,21 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
             size="sm"
             variant="glass"
             icon={<WebsiteIcons.external />}
+            disabled={integratedTemplateSelected}
             onClick={() => window.open(publicLiveUrl, '_blank')}
           >
-            Open Live Site
+            {integratedTemplateSelected ? 'Public delivery not enabled' : 'Open Live Site'}
           </Button>
 
           <Button
             size="sm"
             variant="primary"
             loading={publishing}
+            disabled={integratedTemplateSelected}
             icon={<WebsiteIcons.publish />}
             onClick={handlePublish}
           >
-            Publish Website
+            {integratedTemplateSelected ? 'Publishing not enabled' : 'Publish Website'}
           </Button>
         </div>
       </div>
@@ -267,14 +304,43 @@ function StudentWebsiteFullPreviewPage({ session, studentProfile, basePath = '/a
             </div>
           </div>
 
-          <PortfolioPreviewFrame
-            dto={dto}
-            username={username}
-            customization={previewData?.config?.customization}
-            templateId={previewData?.config?.selectedTemplateId}
-            templateVersion={previewData?.config?.selectedTemplateVersion}
-            height={viewport === 'mobile' ? 680 : 820}
-          />
+          {renderedPreviewUrl ? (
+            <iframe
+              title="Selected original template preview"
+              src={renderedPreviewUrl}
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              referrerPolicy="no-referrer"
+              style={{ width: "100%", height: viewport === "mobile" ? 680 : 820, border: 0, background: "#fff" }}
+            />
+          ) : directPreviewData ? (
+            <div style={{ width: '100%', height: viewport === 'mobile' ? 680 : 820, overflow: 'auto', background: '#0b1020' }}>
+              {window.NextJsTemplateRenderer ? (
+                <NextJsTemplateRenderer
+                  templateId={directPreviewData.templateId}
+                  profileData={directPreviewData.profileData}
+                  textOverrides={previewData?.config?.customization?.editorOverrides?.text || {}}
+                  imageOverrides={previewData?.config?.customization?.editorOverrides?.images || {}}
+                />
+              ) : (
+                <div role="status" style={{ padding: 24, color: '#9f1239' }}>Template renderer loading...</div>
+              )}
+            </div>
+          ) : renderError ? (
+            <div role="alert" style={{ padding: 24 }}>
+              <h3>Template preview unavailable</h3>
+              <p>{renderError}</p>
+              <button className="btn btn-secondary" onClick={fetchPreview}>Try again</button>
+            </div>
+          ) : (
+            <PortfolioPreviewFrame
+              dto={dto}
+              username={username}
+              customization={previewData?.config?.customization}
+              templateId={previewData?.config?.selectedTemplateId}
+              templateVersion={previewData?.config?.selectedTemplateVersion}
+              height={viewport === 'mobile' ? 680 : 820}
+            />
+          )}
         </div>
       </div>
     </div>

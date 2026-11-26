@@ -149,6 +149,32 @@ function createValidWebsite(): WebsiteMetadata {
 }
 
 describe("OneVue Magic UI Profile Adapter", () => {
+  it("adapts Personal avatar, banner, appearance, and registered template identity", () => {
+    const dto = createValidDTO();
+    dto.meta.templateId = "personal-minimal";
+    dto.profile.bannerPhoto = "/api/assets/public/ast_0123456789abcdef01234567";
+    dto.profile.statusMessage = "Available for projects";
+    const website = createValidWebsite();
+    website.templateId = "personal-minimal";
+    website.customization = {
+      ...website.customization,
+      backgroundColor: "#10131a",
+      backgroundPreset: "soft-gradient",
+      fontPreset: "serif",
+      layoutPreset: "editorial",
+      motionPreset: "off",
+    };
+    const adapted = adaptOneVueProfile(dto, website, { assetOrigin: "https://api.onevue.me" });
+    assert.equal(adapted.templateId, "personal-minimal");
+    assert.equal(adapted.statusMessage, "Available for projects");
+    assert.equal(adapted.bannerUrl, "https://api.onevue.me/api/assets/public/ast_0123456789abcdef01234567");
+    assert.equal(adapted.backgroundColor, "#10131a");
+    assert.equal(adapted.backgroundPreset, "soft-gradient");
+    assert.equal(adapted.fontPreset, "serif");
+    assert.equal(adapted.layoutPreset, "editorial");
+    assert.equal(adapted.motionPreset, "off");
+  });
+
   it("passes accent, theme, and section order through to the renderer", () => {
     const website = createValidWebsite();
     website.customization.accentColor = "#10b981";

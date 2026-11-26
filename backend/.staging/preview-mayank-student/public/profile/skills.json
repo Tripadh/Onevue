@@ -1,0 +1,24 @@
+{
+  "intro": "Technologies and tools I work with:",
+  "skills": [
+    {
+      "title": "Languages",
+      "items": [
+        {
+          "title": "Go"
+        },
+        {
+          "title": "TypeScript"
+        }
+      ]
+    },
+    {
+      "title": "Infrastructure",
+      "items": [
+        {
+          "title": "Docker"
+        }
+      ]
+    }
+  ]
+}

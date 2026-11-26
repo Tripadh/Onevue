@@ -3,6 +3,7 @@ import type { NextRequest, NextResponse } from "next/server";
 import connectToDatabase from "./db";
 import { signJwtToken, verifyJwtToken, type AuthTokenPayload } from "./auth";
 import AuthSession from "../models/AuthSession";
+import { logSecurityEvent } from "./security-logger";
 
 export const ACCESS_TOKEN_TTL = "15m";
 export const REFRESH_COOKIE = "onevue_refresh";
@@ -152,10 +153,30 @@ export async function rotateRefreshToken(refreshToken: string): Promise<SessionR
       throw new SessionError("Refresh token rotation already completed.");
     }
     await AuthSession.updateMany({ familyId: session.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokeReason: "reuse-detected" } });
+    await logSecurityEvent({
+      eventType: "SESSION_REUSE_DETECTED",
+      category: "SESSION_MANAGEMENT",
+      actorType: "USER",
+      actor: { userId: String(session.userId) },
+      severity: "critical",
+      status: "FAILURE",
+      actionSummary: `Refresh token reuse collision detected for user ${session.userId}; family session ${session.familyId} revoked immediately.`,
+      metadata: { sessionId: session.sessionId, familyId: session.familyId },
+    }).catch(() => {});
     throw new SessionError("Refresh token reuse detected.");
   }
   if (session.revokedAt || session.expiresAt <= new Date()) {
     await AuthSession.updateMany({ familyId: session.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokeReason: "reuse-detected" } });
+    await logSecurityEvent({
+      eventType: "SESSION_REUSE_DETECTED",
+      category: "SESSION_MANAGEMENT",
+      actorType: "USER",
+      actor: { userId: String(session.userId) },
+      severity: "critical",
+      status: "FAILURE",
+      actionSummary: `Refresh token reuse collision detected for user ${session.userId}; family session ${session.familyId} revoked immediately.`,
+      metadata: { sessionId: session.sessionId, familyId: session.familyId },
+    }).catch(() => {});
     throw new SessionError("Refresh token reuse detected.");
   }
   const nextRefreshToken = randomBytes(48).toString("base64url");
@@ -175,6 +196,16 @@ export async function rotateRefreshToken(refreshToken: string): Promise<SessionR
       throw new SessionError("Refresh token rotation already completed.");
     }
     await AuthSession.updateMany({ familyId: session.familyId, revokedAt: null }, { $set: { revokedAt: new Date(), revokeReason: "reuse-detected" } });
+    await logSecurityEvent({
+      eventType: "SESSION_REUSE_DETECTED",
+      category: "SESSION_MANAGEMENT",
+      actorType: "USER",
+      actor: { userId: String(session.userId) },
+      severity: "critical",
+      status: "FAILURE",
+      actionSummary: `Refresh token reuse collision detected for user ${session.userId}; family session ${session.familyId} revoked immediately.`,
+      metadata: { sessionId: session.sessionId, familyId: session.familyId },
+    }).catch(() => {});
     throw new SessionError("Refresh token reuse detected.");
   }
   return {

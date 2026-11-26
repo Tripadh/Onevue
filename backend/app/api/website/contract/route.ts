@@ -6,6 +6,7 @@ import {
   listTemplates,
 } from "../../../../lib/templates/registry";
 import * as identityWebsite from "../../../../lib/website/identity-contract.js";
+import { loadCanonicalManifest } from "../../../../lib/template-pipeline/pipeline";
 
 export function OPTIONS(req: Request) {
   return preflightResponse(req.headers.get("origin"));
@@ -24,18 +25,47 @@ export function GET(req: Request) {
     const requestedIdentity = url.searchParams.get("identity");
     const requestedTemplate = url.searchParams.get("templateId");
     const templates = listTemplates();
-    const template = requestedTemplate
+    let template = requestedTemplate
       ? templates.find((item) => item.id === requestedTemplate)
       : templates[0];
+
+    if (!template && requestedTemplate) {
+      const canonical = loadCanonicalManifest(requestedTemplate);
+      if (canonical) {
+        const sections = Array.isArray(canonical.supportedSections)
+          ? canonical.supportedSections
+          : Array.isArray(canonical.sections)
+            ? canonical.sections.map((s: any) => typeof s === "string" ? s : s.id).filter(Boolean)
+            : ["hero", "about", "projects", "skills", "experience", "education", "contact"];
+        template = {
+          id: canonical.id,
+          version: canonical.version,
+          name: canonical.name,
+          supportedSections: sections,
+          supportedBlocks: ["text", "richText", "link", "repeatable", "media", "choice"],
+          supportedFieldTypes: ["text", "textarea", "number", "url", "date", "boolean", "select", "multiselect", "tags", "image"],
+          hiddenFieldTypes: [],
+          identities: ["student", "professional"],
+          visibilityControls: sections.map((s: string) => ({ id: s, label: s, description: s })),
+          retainedSections: [],
+          limits: [],
+          defaultSectionOrder: sections,
+          presentation: { accentColor: true, themeMode: true, typography: false, sectionVisibility: true, sectionOrder: true, entryOrder: true },
+          media: { images: true, galleries: false, videoFile: false, videoEmbed: false, externalVideoUrl: true, privateAssets: false },
+        } as any;
+      }
+    }
+
     if (!template) {
-      return NextResponse.json(
+      const errorResponse = NextResponse.json(
         { success: false, message: `Template '${requestedTemplate}' is not registered.` },
         { status: 400 }
       );
+      return applyCorsHeaders(errorResponse, req.headers.get("origin"));
     }
 
     const contracts = requestedIdentity
-      ? [getIdentityContract(requestedIdentity as never, template.id)]
+      ? [identityWebsite.identityContract(requestedIdentity as never, template)]
       : listIdentityContracts(template.id);
 
     const response = NextResponse.json(
@@ -66,6 +96,8 @@ export function GET(req: Request) {
     return applyCorsHeaders(response, req.headers.get("origin"));
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Invalid contract request.";
-    return NextResponse.json({ success: false, message }, { status: 400 });
+    const errRes = NextResponse.json({ success: false, message }, { status: 400 });
+    return applyCorsHeaders(errRes, req.headers.get("origin"));
   }
 }
+

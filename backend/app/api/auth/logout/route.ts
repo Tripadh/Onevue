@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { applyCorsHeaders, isTrustedStateChangingRequest, preflightResponse } from "../../../../lib/cors";
 import { clearRefreshCookie, refreshTokenFromRequest, revokeSession, validateCsrfRequest } from "../../../../lib/session";
 import { verifyJwtToken } from "../../../../lib/auth";
+import { logSecurityEvent } from "../../../../lib/security-logger";
 
 function json(req: NextRequest, body: unknown, init: { status: number }) {
   return applyCorsHeaders(NextResponse.json(body, init), req.headers.get("origin"));
@@ -24,6 +25,17 @@ export async function POST(req: NextRequest) {
     try {
       const payload = verifyJwtToken(token);
       if (payload.sid) await revokeSession(payload.sid);
+      await logSecurityEvent({
+        eventType: "USER_LOGOUT",
+        category: "AUTHENTICATION",
+        actorType: "USER",
+        actor: { userId: payload.id, email: payload.email },
+        severity: "info",
+        status: "SUCCESS",
+        req,
+        actionSummary: `User ${payload.email} logged out and revoked session`,
+        metadata: { sessionId: payload.sid },
+      });
     } catch {
       // Logout is intentionally idempotent; the refresh cookie is still cleared.
     }

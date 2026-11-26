@@ -1,0 +1,31 @@
+{
+  "templateId": "tpl-devportfolio",
+  "templateVersion": "1.0.0",
+  "sourceCommitSha": "release-artifact",
+  "runtimeDataContract": "onevue-profile-v1",
+  "supportedDtoVersions": [
+    "1.0.0"
+  ],
+  "entrypoint": "index.html",
+  "totalFiles": 3,
+  "totalBytes": 40198,
+  "builtAt": "2026-11-21T17:02:14.614Z",
+  "files": [
+    {
+      "relativePath": "_astro/index.z47Fn8Iq.css",
+      "sizeBytes": 23186,
+      "sha256": "15ca1463d497e61625e23295a9f779d52f7ddf5676897da1f4633ccd4b65489f"
+    },
+    {
+      "relativePath": "favicon.svg",
+      "sizeBytes": 867,
+      "sha256": "2dbaa6598372303c7507fc8d1428d4a23b3278b708cd3ebf229a7672d7911773"
+    },
+    {
+      "relativePath": "index.html",
+      "sizeBytes": 16145,
+      "sha256": "03b10b9bbe134b897916f5a90c1c4fcc90acaf8f5413d53a60d23f7e6e1d16ef"
+    }
+  ],
+  "manifestSha256": "3f270215d796c30aa3aac1fc8a8d65210e1b149abc2626ad0a3068b274dccf27"
+}

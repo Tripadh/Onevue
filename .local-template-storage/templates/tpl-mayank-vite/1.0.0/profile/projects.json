@@ -1,0 +1,20 @@
+{
+  "projects": [
+    {
+      "id": "proj_cloud_01",
+      "title": "Distributed KV Store",
+      "bodyText": "Raft consensus protocol implementation in Go with 99.9% replication reliability.",
+      "links": [
+        {
+          "text": "Live Demo",
+          "href": "https://github.com/alexchen-cs/raft-kv"
+        }
+      ],
+      "tags": [
+        "Go",
+        "Raft",
+        "Docker"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 import * as jwtLib from "jsonwebtoken";
 import type { SignOptions, VerifyOptions } from "jsonwebtoken";
+import { resolveJwtConfig, isJwtConfigError, JwtConfigError } from "./jwt-config";
+export { isJwtConfigError, resolveJwtConfig, resolveJwtSecret, validateJwtConfiguration, JwtConfigError } from "./jwt-config";
+export type { JwtConfig } from "./jwt-config";
 import connectToDatabase from "./db";
 import User from "../models/User";
 
@@ -7,16 +10,7 @@ import User from "../models/User";
    OneVue Authentication & Authorization Helper
    ========================================================================= */
 
-export class JwtConfigError extends Error {
-  constructor() {
-    super("JWT secret is not configured.");
-    this.name = "JwtConfigError";
-  }
-}
-
 const JWT_ALGORITHM = "HS256" as const;
-const DEFAULT_JWT_ISSUER = "onevue-api";
-const DEFAULT_JWT_AUDIENCE = "onevue-client";
 
 export interface AuthTokenPayload {
   id: string;
@@ -24,38 +18,6 @@ export interface AuthTokenPayload {
   identity?: string;
   surveyCompleted?: boolean;
   sid?: string;
-}
-
-export interface JwtConfig {
-  secret: string;
-  issuer: string;
-  audience: string;
-}
-
-export function isJwtConfigError(error: unknown): boolean {
-  return error instanceof JwtConfigError || (error instanceof Error && error.name === "JwtConfigError");
-}
-
-export function resolveJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (typeof secret === "string" && secret.length >= 32 && secret !== "fallback_secret" && !/^(.)\1+$/.test(secret)) {
-    return secret;
-  }
-  throw new JwtConfigError();
-}
-
-export function resolveJwtConfig(): JwtConfig {
-  const secret = resolveJwtSecret();
-  const issuer = process.env.JWT_ISSUER || DEFAULT_JWT_ISSUER;
-  const audience = process.env.JWT_AUDIENCE || DEFAULT_JWT_AUDIENCE;
-  if (!issuer || !audience) {
-    throw new JwtConfigError();
-  }
-  return { secret, issuer, audience };
-}
-
-export function validateJwtConfiguration(): void {
-  resolveJwtConfig();
 }
 
 export function signJwtToken(payload: AuthTokenPayload, options: SignOptions = {}): string {
@@ -144,5 +106,31 @@ export async function verifyAuth(req: Request): Promise<AuthResult> {
     return { error: "Authenticated user no longer exists.", status: 401 };
   }
 
+  if (user.status === "blocked") {
+    return { error: "Account has been blocked.", status: 403 };
+  }
+  if (user.status === "suspended") {
+    return { error: "Account has been suspended.", status: 403 };
+  }
+  if (user.status === "deleted") {
+    return { error: "Account has been deleted.", status: 401 };
+  }
+
   return { user };
+}
+
+export async function verifyAdminAuth(req: Request): Promise<AuthResult> {
+  const authResult = await verifyAuth(req);
+  if ("error" in authResult) {
+    return authResult;
+  }
+
+  if (authResult.user?.role !== "admin") {
+    return {
+      error: "Forbidden: Administrative access required.",
+      status: 403,
+    };
+  }
+
+  return authResult;
 }

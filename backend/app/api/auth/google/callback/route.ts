@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         providerEmail: identity.email,
         emailVerified: true,
       });
-      response = NextResponse.redirect(frontendOAuthRedirect("success"));
+      response = NextResponse.redirect(frontendOAuthRedirect("success", "google_linked"));
       clearGoogleStateCookie(response);
       return response;
     }
@@ -75,6 +75,23 @@ export async function GET(request: NextRequest) {
     }
     if (!user) throw new Error("Google account owner no longer exists.");
     callbackStage = "session_creation";
+
+    const ipAddress =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      request.headers.get("x-real-ip") ||
+      "127.0.0.1";
+
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          lastLoginIp: ipAddress,
+          lastLoginAt: new Date(),
+          ...(createdUserId ? { registrationIp: ipAddress } : {}),
+        },
+      }
+    ).catch(() => {});
+
     const session = await createSession(user, request);
     response = NextResponse.redirect(frontendOAuthRedirect("success"));
     issueSessionCookie(response, session.refreshToken, session.csrfToken);

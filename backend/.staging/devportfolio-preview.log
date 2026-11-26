@@ -1,0 +1,10 @@
+ UPDATE  The latest version of `serve` is 14.2.8
+ INFO  Accepting connections at http://localhost:8081
+ HTTP  17/11/2026 12:50:33 am 127.0.0.1 GET /
+ HTTP  17/11/2026 12:50:33 am 127.0.0.1 Returned 200 in 23 ms
+ HTTP  17/11/2026 12:50:50 am ::1 GET /
+ HTTP  17/11/2026 12:50:50 am ::1 Returned 200 in 4 ms
+ HTTP  17/11/2026 12:50:50 am ::1 GET /_astro/index.z47Fn8Iq.css
+ HTTP  17/11/2026 12:50:50 am ::1 Returned 200 in 6 ms
+ HTTP  17/11/2026 12:50:58 am ::1 GET /favicon.svg
+ HTTP  17/11/2026 12:50:58 am ::1 Returned 200 in 8 ms

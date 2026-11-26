@@ -14,7 +14,7 @@
  * magicui-portfolio is the only registered template, and it is a test adapter.
  */
 
-const IDENTITIES = ["student", "professional", "freelancer", "creator", "business"];
+const IDENTITIES = ["student", "professional", "freelancer", "creator", "business", "personal"];
 
 const CONTENT_SECTIONS = [
   { id: "profile", label: "Profile", identities: IDENTITIES, storage: "public-dto", publicKey: "profile.displayName", repeatable: false, blocks: ["text", "media"] },
@@ -121,7 +121,38 @@ const MAGICUI = {
   ],
 };
 
-const TEMPLATES = [MAGICUI];
+const personalTemplate = (id, name, description) => Object.assign({}, MAGICUI, {
+  id, version: "1.0.0", name, role: "personal", description, identities: ["personal"],
+  presentation: Object.assign({}, MAGICUI.presentation, { typography: true, backgrounds: true, layoutPresets: true, effects: true }),
+  media: Object.assign({}, MAGICUI.media, { galleries: true, videoEmbed: false }),
+  limits: [
+    "Supports controlled solid backgrounds, approved typography and layout presets, and subtle motion.",
+    "External media is linked through approved HTTPS providers; executable embeds and uploaded video are not supported.",
+    "Only public eligible image assets attached to this account can appear on the published page.",
+    "Motion is disabled when the visitor prefers reduced motion.",
+  ],
+});
+const canonicalTemplate = (id, name, description, version = "1.0.0") => Object.assign({}, MAGICUI, {
+  id, version, name, role: "canonical", description, identities: IDENTITIES,
+});
+const TEMPLATES = [
+  MAGICUI,
+  canonicalTemplate("tpl-devportfolio", "DevPortfolio Astro", "High-performance minimalist Astro SSG portfolio."),
+  canonicalTemplate("tpl-mayank-vite", "Dev-Portfolio Vite", "Clean React + Vite developer portfolio with projects and skills."),
+  canonicalTemplate("tpl-ryan-modular", "Multi-Locale Modular Portfolio", "Modular multi-section responsive portfolio with Swiper carousels.", "2.0.3"),
+  canonicalTemplate("tpl-minimal-portfolio", "Minimal Portfolio", "Sleek typography-focused Next.js developer portfolio."),
+  canonicalTemplate("tpl-my-website", "My Website", "Modern Brittany Chiang inspired dark mode portfolio."),
+  canonicalTemplate("tpl-portfolio-next", "Portfolio Next", "Sidebar layout portfolio with green neon badges and portfolio showcase."),
+  canonicalTemplate("tpl-said-dev", "Developer Portfolio Next", "Interactive code editor mockup theme with JSON profile display."),
+  canonicalTemplate("tpl-magicui-core", "Magic UI Component Core", "Modern Bento grid showcase with animated badges and dock."),
+  canonicalTemplate("tpl-yuji-mui", "React Portfolio MUI", "Corporate career resume with vertical timeline and expertise chips."),
+  canonicalTemplate("tpl-soumya-particle", "Space Constellation Portfolio", "Space constellation starfield with 3D tilt cards and bio."),
+  canonicalTemplate("tpl-devfolio", "DeveloperFolio", "Saad Pasta open-source developer portfolio with software skill badges.", "0.1.0"),
+  canonicalTemplate("tpl-lrc-portfolio", "Creative Portfolio", "Creative developer portfolio with neon accents and interactive project cards."),
+  personalTemplate("personal-minimal", "Minimal Identity", "Quiet typography and a focused personal introduction."),
+  personalTemplate("personal-dark", "Dark Expression", "A dark, media-led personal presence with layered surfaces."),
+  personalTemplate("personal-creative", "Creative Space", "An expressive personal page for cards, interests, and galleries."),
+];
 
 function listTemplates() {
   return TEMPLATES.map((template) => Object.assign({}, template, {

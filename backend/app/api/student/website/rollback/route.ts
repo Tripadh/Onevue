@@ -5,6 +5,8 @@ import { verifyAuth } from "../../../../../lib/auth";
 import UserWebsiteConfig from "../../../../../models/UserWebsiteConfig";
 import PublishedProfileRevision from "../../../../../models/PublishedProfileRevision";
 import { getTemplate, rollbackPresentation } from "../../../../../lib/templates/registry";
+import { validateEligibleTemplateSelection } from "../../../../../lib/template-registry-extension";
+import { PUBLIC_PROFILE_SCHEMA_VERSION } from "../../../../../lib/public-profile-dto";
 
 export function OPTIONS(req: Request) {
   return preflightResponse(req.headers.get("origin"));
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
     if (
       !targetRevision.snapshot ||
       !targetRevision.snapshot.meta ||
-      targetRevision.snapshot.meta.schemaVersion !== "1.0.0"
+      targetRevision.snapshot.meta.schemaVersion !== PUBLIC_PROFILE_SCHEMA_VERSION
     ) {
       return NextResponse.json(
         { message: "Target revision snapshot is corrupted or invalid." },
@@ -86,12 +88,18 @@ export async function POST(req: Request) {
       );
     }
 
-    // A revision written before the registry existed may name a template this
-    // deployment cannot render. Refuse to activate it instead of publishing an
-    // unsupported template id.
-    if (!getTemplate(targetRevision.templateId)) {
+    const templateValidation = await validateEligibleTemplateSelection(
+      targetRevision.templateId,
+      targetRevision.templateVersion,
+      PUBLIC_PROFILE_SCHEMA_VERSION
+    );
+    if (!templateValidation.valid) {
       return NextResponse.json(
-        { message: `Revision template '${targetRevision.templateId}' is not registered.` },
+        {
+          success: false,
+          code: templateValidation.code,
+          message: `Rollback validation failed: Target template version is no longer approved or compatible: ${templateValidation.error}`,
+        },
         { status: 400 }
       );
     }
@@ -108,11 +116,20 @@ export async function POST(req: Request) {
       targetRevision.presentation && typeof (targetRevision.presentation as { toObject?: () => object }).toObject === "function"
         ? (targetRevision.presentation as { toObject: () => object }).toObject()
         : targetRevision.presentation;
-    try {
-      config.customization = rollbackPresentation(storedPresentation, targetRevision.templateId, auth.user.identity);
-      config.markModified("customization");
-    } catch {
-      /* Leave the current appearance draft when the stored record cannot be read. */
+    if (getTemplate(targetRevision.templateId)) {
+      config.customization = rollbackPresentation(
+        storedPresentation,
+        targetRevision.templateId,
+        auth.user.identity
+      );
+      if (typeof config.markModified === "function") {
+        config.markModified("customization");
+      }
+    } else if (storedPresentation) {
+      config.customization = storedPresentation as typeof config.customization;
+      if (typeof config.markModified === "function") {
+        config.markModified("customization");
+      }
     }
 
     await config.save();

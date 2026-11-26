@@ -7,7 +7,6 @@ const { useLocation: sUseLocation, useNavigate: sUseNavigate, Link: sLink } = Re
    Complete, production-oriented website experience:
    - Overview: Truthful backend status, active revision, public URL
    - Templates: Approved canonical template registry & switching
-   - Customize: Theme mode, accent color, visible section toggles
    - Publish & History: Pre-publish confirmation, immutable revisions, rollback
    - Preview: Live draft preview with Desktop / Mobile viewport toggle
    ========================================================================= */
@@ -32,15 +31,6 @@ const WebsiteIcons = {
       <rect x="2" y="3" width="20" height="14" rx="2" />
       <line x1="8" y1="21" x2="16" y2="21" />
       <line x1="12" y1="17" x2="12" y2="21" />
-    </svg>
-  ),
-  customize: (p) => (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>
-      <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
-      <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
-      <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
-      <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
-      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
     </svg>
   ),
   publish: (p) => (
@@ -114,7 +104,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
   const navigate = sUseNavigate();
 
   /* Navigation sub-tabs */
-  const [subTab, setSubTab] = sUseState('overview'); // 'overview' | 'templates' | 'customize' | 'publish-history'
+  const [subTab, setSubTab] = sUseState('overview'); // 'overview' | 'templates' | 'publish-history'
 
   /* Backend state */
   const [loading, setLoading] = sUseState(true);
@@ -125,6 +115,12 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
   const [previewData, setPreviewData] = sUseState(null);
   const [contract, setContract] = sUseState(null);
   const [templates, setTemplates] = sUseState(CANONICAL_TEMPLATES);
+  const [phaseFiveTemplates, setPhaseFiveTemplates] = sUseState([]);
+  const [phaseFiveCatalogStatus, setPhaseFiveCatalogStatus] = sUseState('loading');
+  const [phaseFiveCatalogError, setPhaseFiveCatalogError] = sUseState('');
+  const [phaseFiveDomain, setPhaseFiveDomain] = sUseState('all');
+  const [phaseFivePreview, setPhaseFivePreview] = sUseState(null);
+  const phaseFiveIframeRef = sUseRef(null);
 
   /* Working customization form state. Initial values come from the identity
      contract; they are replaced by the stored draft before any interaction. */
@@ -132,9 +128,17 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
   const [accentColor, setAccentColor] = sUseState('#3b82f6');
   const [visibleSections, setVisibleSections] = sUseState([]);
   const [sectionOrder, setSectionOrder] = sUseState([]);
+  const [editorText, setEditorText] = sUseState({});
+  const [editorImages, setEditorImages] = sUseState({});
+  const [editorImageData, setEditorImageData] = sUseState({});
+  const [editorPalette, setEditorPalette] = sUseState('');
+  const [editorTypography, setEditorTypography] = sUseState({});
+  const [editorVisibleSections, setEditorVisibleSections] = sUseState([]);
+  const [editorSectionOrder, setEditorSectionOrder] = sUseState([]);
+  const [editorAvailableSlots, setEditorAvailableSlots] = sUseState([]);
+  const [selectedEditorSlot, setSelectedEditorSlot] = sUseState('');
   const configRef = sUseRef(null);
   const defaultsAppliedRef = sUseRef(false);
-  const [savingCustomization, setSavingCustomization] = sUseState(false);
   const [selectingTemplate, setSelectingTemplate] = sUseState(false);
 
   /* Modals */
@@ -164,26 +168,164 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
     return session?.token || (window.OV?.core?.db?.get('session')?.token);
   }, [session]);
 
-  /* The backend registry is authoritative. Offer only templates that are both
-     registered by the backend and implemented by this dashboard's mirror. */
+  /* The integrated backend catalog is authoritative for both gallery cards and previews. */
   sUseEffect(() => {
     let cancelled = false;
-    const mirrorIds = CANONICAL_TEMPLATES.map((template) => template.id);
+    setPhaseFiveCatalogStatus('loading');
+    setPhaseFiveCatalogError('');
     (async () => {
       try {
-        const res = await fetch(`${apiBase}/templates`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const list = data && data.success && Array.isArray(data.templates)
-          ? data.templates.filter((template) => mirrorIds.indexOf(template.id) !== -1)
-          : [];
-        if (!cancelled && list.length) setTemplates(list);
-      } catch {
-        /* Keep the local approved mirror when the registry is unreachable. */
+        const response = await fetch(`${apiBase}/templates`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Template library request failed (HTTP ${response.status}).`);
+        const data = await response.json();
+        if (!data?.success || !Array.isArray(data.templates)) throw new Error('The backend returned an invalid template library response.');
+        if (cancelled) return;
+        const uniqueSelectable = new Map();
+        data.templates.forEach((template) => {
+          if (template?.id && template.selectable === true && !uniqueSelectable.has(template.id)) {
+            uniqueSelectable.set(template.id, template);
+          }
+        });
+        const catalog = Array.from(uniqueSelectable.values());
+        setPhaseFiveTemplates(catalog);
+        setTemplates(catalog);
+        setPhaseFiveCatalogStatus('loaded');
+      } catch (error) {
+        if (cancelled) return;
+        setPhaseFiveTemplates([]);
+        setTemplates([]);
+        setPhaseFiveCatalogError(error instanceof Error ? error.message : 'Could not load the template library.');
+        setPhaseFiveCatalogStatus('error');
       }
     })();
     return () => { cancelled = true; };
   }, [apiBase]);
+
+  sUseEffect(() => {
+    const declaration = phaseFiveTemplates.find((item) => item.id === config?.selectedTemplateId)?.editor;
+    const sections = declaration?.sections || [];
+    if (!sections.length) return;
+    const saved = config?.customization?.editorOverrides || {};
+    if (Array.isArray(saved.visibleSections)) setEditorVisibleSections(saved.visibleSections);
+    else if (!editorVisibleSections.length) setEditorVisibleSections(sections.map((section) => section.id));
+    if (Array.isArray(saved.sectionOrder)) setEditorSectionOrder(saved.sectionOrder);
+    else if (!editorSectionOrder.length) setEditorSectionOrder(sections.map((section) => section.id));
+  }, [phaseFiveTemplates, config]);
+
+  const getCurrentEditorOverrides = () => ({
+    text: Object.fromEntries(Object.entries(editorText).filter(([, value]) => String(value).trim())),
+    ...(Object.keys(editorImages).length ? { images: editorImages } : {}),
+    ...(editorPalette ? { palette: editorPalette } : {}),
+    ...(Object.keys(editorTypography).length ? { typography: editorTypography } : {}),
+    ...(editorVisibleSections.length ? { visibleSections: editorVisibleSections, sectionOrder: editorSectionOrder } : {}),
+  });
+
+  const selectedPreviewEditorSlot = (() => {
+    if (!selectedEditorSlot || !phaseFivePreview) return null;
+    const declaration = phaseFiveTemplates.find((item) => item.id === phaseFivePreview.templateId)?.editor;
+    const textSlot = declaration?.textSlots?.find((slot) => slot.id === selectedEditorSlot);
+    if (textSlot) return { ...textSlot, kind: 'text' };
+    const imageSlot = declaration?.imageSlots?.find((slot) => slot.id === selectedEditorSlot);
+    return imageSlot ? { ...imageSlot, kind: 'image' } : null;
+  })();
+
+  const syncOwnerPreview = () => {
+    const iframe = phaseFiveIframeRef.current;
+    if (!phaseFivePreview?.previewUrl || !iframe?.contentWindow) return;
+    try {
+      iframe.contentWindow.postMessage({
+        type: 'onevue:editor:sync',
+        overrides: getCurrentEditorOverrides(),
+        imageDataUrls: editorImageData,
+        selectedSlot: selectedEditorSlot,
+      }, '*');
+    } catch {}
+  };
+
+  sUseEffect(() => {
+    syncOwnerPreview();
+  }, [phaseFivePreview, editorText, editorImages, editorImageData, editorPalette, editorTypography, editorVisibleSections, editorSectionOrder, selectedEditorSlot]);
+
+  sUseEffect(() => {
+    const onPreviewMessage = (event) => {
+      const frame = phaseFiveIframeRef.current;
+      if (!frame?.contentWindow || event.source !== frame.contentWindow || !phaseFivePreview?.previewUrl) return;
+      if (event.origin !== new URL(phaseFivePreview.previewUrl).origin) return;
+      if (event.data?.type === 'onevue:editor:ready' && Array.isArray(event.data.available)) {
+        setEditorAvailableSlots(event.data.available.filter((id) => typeof id === 'string'));
+        return;
+      }
+      if (event.data?.type === 'onevue:editor:select' && typeof event.data.slotId === 'string') {
+        const declaration = phaseFiveTemplates.find((item) => item.id === phaseFivePreview.templateId)?.editor;
+        const slotExists = [...(declaration?.textSlots || []), ...(declaration?.imageSlots || [])].some((slot) => slot.id === event.data.slotId);
+        if (!slotExists) return;
+        setSelectedEditorSlot(event.data.slotId);
+      }
+    };
+    window.addEventListener('message', onPreviewMessage);
+    return () => window.removeEventListener('message', onPreviewMessage);
+  }, [phaseFivePreview, phaseFiveTemplates]);
+
+  const previewIntegratedTemplate = async (templateId, templateVersion) => {
+    try {
+      setPreviewLoading(true);
+      const overrides = config?.selectedTemplateId === templateId ? { text: Object.fromEntries(Object.entries(editorText).filter(([, value]) => String(value).trim())), ...(Object.keys(editorImages).length ? { images: editorImages } : {}), ...(editorPalette ? { palette: editorPalette } : {}), ...(Object.keys(editorTypography).length ? { typography: editorTypography } : {}), ...(editorVisibleSections.length ? { visibleSections: editorVisibleSections, sectionOrder: editorSectionOrder } : {}) } : undefined;
+      const response = await fetch(`${apiBase}/templates/preview`, { method: 'POST', credentials: 'include', headers: { Authorization: `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ templateId, templateVersion, ...(overrides ? { editorOverrides: overrides } : {}) }) });
+      const rawText = await response.text();
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error('Server returned an unexpected response. Please refresh and try again.');
+      }
+      if (!response.ok) throw new Error(data.message || 'Preview could not be generated.');
+      setPhaseFivePreview(data);
+      if (data.renderMode === 'nextjs-direct') {
+        const declaration = phaseFiveTemplates.find((item) => item.id === data.templateId)?.editor;
+        setEditorAvailableSlots([...(declaration?.textSlots || []), ...(declaration?.imageSlots || [])].map((slot) => slot.id));
+      } else {
+        setEditorAvailableSlots([]);
+      }
+    } catch (error) { toast.push({ title: 'Preview unavailable', body: error.message, tone: 'error' }); }
+    finally { setPreviewLoading(false); }
+  };
+
+  const uploadEditorImage = async (slotId, file, templateId = config?.selectedTemplateId) => {
+    if (!file) return;
+    const template = phaseFiveTemplates.find((item) => item.id === templateId);
+    const slot = template?.editor?.imageSlots?.find((item) => item.id === slotId);
+    if (!slot || file.size > slot.maxBytes || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.push({ title: 'Image not accepted', body: 'Choose a JPEG, PNG or WebP image within this template slot’s size limit.', tone: 'error' });
+      return;
+    }
+    const form = new FormData(); form.append('purpose', 'portfolio-image'); form.append('file', file);
+    try {
+      const response = await fetch(`${apiBase}/assets`, { method: 'POST', headers: { Authorization: `Bearer ${getAuthToken()}` }, body: form });
+      const result = await response.json();
+      if (!response.ok || !result.asset?.assetId) throw new Error(result.message || 'Upload failed.');
+      setEditorImages((current) => ({ ...current, [slotId]: { assetId: result.asset.assetId, x: current[slotId]?.x ?? 50, y: current[slotId]?.y ?? 50, zoom: current[slotId]?.zoom ?? 1 } }));
+      const reader = new FileReader();
+      reader.onload = () => setEditorImageData((current) => ({ ...current, [slotId]: String(reader.result || '') }));
+      reader.readAsDataURL(file);
+      toast.push({ title: 'Image added', body: 'Save your template settings to use this image in its private preview.', tone: 'success' });
+    } catch (error) { toast.push({ title: 'Image upload failed', body: error.message, tone: 'error' }); }
+  };
+
+  const selectIntegratedTemplate = async (template) => {
+    try {
+      setSelectingTemplate(true);
+      const response = await fetch(`${apiBase}/templates/selection`, { method: 'PUT', headers: { Authorization: `Bearer ${getAuthToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ templateId: template.id, templateVersion: template.version }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Template could not be selected.');
+      setEditorText({}); setEditorImages({}); setEditorImageData({}); setEditorPalette(''); setEditorTypography({}); setEditorVisibleSections([]); setEditorSectionOrder([]);
+      const defaultSectionIds = (template.editor?.sections || []).map((section) => section.id);
+      setEditorVisibleSections(defaultSectionIds);
+      setEditorSectionOrder(defaultSectionIds);
+      setConfig((current) => ({ ...(current || {}), ...data.config, customization: { ...(current?.customization || {}), editorOverrides: {} } }));
+      toast.push({ title: 'Template selected', body: `${template.name} is saved to your website configuration.`, tone: 'success' });
+    } catch (error) { toast.push({ title: 'Selection failed', body: error.message, tone: 'error' }); }
+    finally { setSelectingTemplate(false); }
+  };
 
   /* ---------------- Data Fetchers ---------------- */
 
@@ -254,6 +396,14 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
             if (Array.isArray(data.config.customization.sectionOrder) && data.config.customization.sectionOrder.length) {
               setSectionOrder(data.config.customization.sectionOrder);
             }
+            const editorValues = data.config.customization.editorOverrides || {};
+            setEditorText(editorValues.text || {});
+            setEditorImages(editorValues.images || {});
+            setEditorImageData({});
+            setEditorPalette(editorValues.palette || '');
+            setEditorTypography(editorValues.typography || {});
+            setEditorVisibleSections(editorValues.visibleSections || []);
+            setEditorSectionOrder(editorValues.sectionOrder || []);
           }
           if (data.config.activeRevisionId) setActiveRevisionId(data.config.activeRevisionId);
           if (data.config.activeRevisionNumber) setActiveRevisionNumber(data.config.activeRevisionNumber);
@@ -461,58 +611,6 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
     }
   };
 
-  /* ---------------- Save Customization ---------------- */
-  const handleSaveCustomization = async () => {
-    const token = getAuthToken();
-    if (!token) {
-      toast.push({ title: 'Authentication missing', body: 'Please sign in to save customization.', tone: 'error' });
-      return;
-    }
-
-    if (!config?.username) {
-      const defaultName = (session?.user?.username || session?.user?.name || session?.user?.identity || 'user')
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]/g, '');
-      setDesiredUsername(defaultName);
-      setClaimUsernameOpen(true);
-      return;
-    }
-
-    setSavingCustomization(true);
-    try {
-      const res = await fetch(`${apiBase}/student/website/config`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          customization: {
-            themeMode,
-            accentColor,
-            visibleSections: sanitizeSectionIds(visibleSections),
-            sectionOrder: sanitizeSectionIds(sectionOrder),
-          },
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.push({ title: 'Save failed', body: data.message || 'Could not save settings.', tone: 'error' });
-        return;
-      }
-      toast.push({
-        title: 'Customization saved to draft',
-        body: 'Settings updated. Preview now reflects your changes. Live site remains unaffected until published.',
-        tone: 'success',
-      });
-      await fetchConfig();
-    } catch (err) {
-      toast.push({ title: 'Network error', body: 'Could not save customization settings.', tone: 'error' });
-    } finally {
-      setSavingCustomization(false);
-    }
-  };
-
   /* ---------------- Explicit Publication ---------------- */
   const handleConfirmPublish = async () => {
     const token = getAuthToken();
@@ -540,9 +638,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
         }
       }
 
-      // 2. Persist the latest customization before publishing. Publication must
-      // build from the exact configuration shown in the Customize tab, and a
-      // failed save must prevent publication.
+      // 2. Persist configuration before publishing.
       const configRes = await fetch(`${apiBase}/student/website/config`, {
         method: 'PUT',
         headers: {
@@ -663,7 +759,9 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
     return false;
   }, [isPublished, config?.publishedAt, config?.updatedAt, studentProfile?.updatedAt]);
 
-  const activeTemplate = templates.find((template) => template.id === (config && config.selectedTemplateId))
+  const activeTemplate = phaseFiveTemplates.find((template) => template.id === (config && config.selectedTemplateId))
+    || templates.find((template) => template.id === (config && config.selectedTemplateId))
+    || phaseFiveTemplates[0]
     || templates[0]
     || CANONICAL_TEMPLATES[0];
 
@@ -850,7 +948,6 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
         {[
           { id: 'overview', label: 'Overview', icon: <WebsiteIcons.overview /> },
           { id: 'templates', label: 'Templates', icon: <WebsiteIcons.templates /> },
-          { id: 'customize', label: 'Customize', icon: <WebsiteIcons.customize /> },
           { id: 'publish-history', label: 'Publish & History', icon: <WebsiteIcons.history /> },
         ].map((tab) => {
           const active = subTab === tab.id;
@@ -1111,13 +1208,6 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                 </Button>
                 <Button
                   size="sm"
-                  variant="glass"
-                  onClick={() => setSubTab('customize')}
-                >
-                  Customize
-                </Button>
-                <Button
-                  size="sm"
                   variant="primary"
                   icon={<WebsiteIcons.preview />}
                   onClick={handleOpenPreview}
@@ -1319,13 +1409,13 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
         <div style={{ display: 'grid', gap: 24 }}>
           <div>
             <h3 style={{ fontSize: 22, margin: '0 0 6px' }}>Template Gallery</h3>
-            <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              The registry currently contains one test adapter. Choosing it does not delete profile content the adapter cannot display.
-            </p>
+            <p className="muted" style={{ fontSize: 14, margin: 0 }}>Browse verified templates across supported rendering modes, preview your profile, and save a compatible design.</p>
           </div>
 
+          <label>Domain <select value={phaseFiveDomain} onChange={(event) => setPhaseFiveDomain(event.target.value)}><option value="all">All domains</option>{['student','professional','freelancer','creator','business'].map((domain) => <option key={domain} value={domain}>{domain[0].toUpperCase()+domain.slice(1)}</option>)}</select></label>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24 }}>
-            {templates.map((tmpl) => {
+            {phaseFiveTemplates.filter((tmpl) => phaseFiveDomain === 'all' || (tmpl.supportedDomains.includes(phaseFiveDomain) && tmpl.approvedDomains.includes(phaseFiveDomain))).map((tmpl) => {
               const isSelected = config?.selectedTemplateId === tmpl.id;
               const isCurrentlyPublished = isPublished && history.some((h) => h.isActive && h.templateId === tmpl.id);
 
@@ -1343,10 +1433,27 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                   }}
                 >
                   {/* Representative Visual Mockup Preview */}
+                  {(() => {
+                    const GALLERY_PREVIEWS = {
+                      'tpl-devportfolio': { bg: 'linear-gradient(135deg, #ffffff 0%, #eef2ff 100%)', cardBg: 'rgba(29,78,216,0.06)', border: 'rgba(29,78,216,0.2)', accent: '#1d4ed8', text: 'rgba(15,23,42,0.85)', sub: 'rgba(15,23,42,0.35)', layout: 'hero' },
+                      'tpl-mayank-vite': { bg: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', cardBg: 'rgba(255,255,255,0.06)', border: 'rgba(56,189,248,0.25)', accent: '#38bdf8', text: 'rgba(255,255,255,0.85)', sub: 'rgba(255,255,255,0.35)', layout: 'hero' },
+                      'tpl-ryan-modular': { bg: 'linear-gradient(135deg, #111111 0%, #1f1f27 100%)', cardBg: 'rgba(255,255,255,0.05)', border: 'rgba(250,204,21,0.3)', accent: '#facc15', text: 'rgba(255,255,255,0.85)', sub: 'rgba(255,255,255,0.35)', layout: 'sidebar' },
+                      'tpl-minimal-portfolio': { bg: 'linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%)', cardBg: 'rgba(15,23,42,0.04)', border: 'rgba(37,99,235,0.2)', accent: '#2563eb', text: 'rgba(15,23,42,0.85)', sub: 'rgba(15,23,42,0.3)', layout: 'hero' },
+                      'tpl-my-website': { bg: 'linear-gradient(135deg, #0a192f 0%, #112240 100%)', cardBg: 'rgba(17,34,64,0.85)', border: 'rgba(100,255,218,0.28)', accent: '#64ffda', text: 'rgba(230,241,255,0.85)', sub: 'rgba(136,146,176,0.45)', layout: 'hero' },
+                      'tpl-portfolio-next': { bg: 'linear-gradient(135deg, #090a0c 0%, #14161a 100%)', cardBg: 'rgba(24,25,29,0.9)', border: 'rgba(31,223,100,0.35)', accent: '#1fdf64', text: 'rgba(250,250,250,0.88)', sub: 'rgba(156,163,175,0.4)', layout: 'sidebar' },
+                      'tpl-said-dev': { bg: 'linear-gradient(135deg, #0d1224 0%, #1a1443 100%)', cardBg: 'rgba(10,13,55,0.85)', border: 'rgba(236,72,153,0.35)', accent: '#ec4899', text: 'rgba(255,255,255,0.85)', sub: 'rgba(22,242,179,0.55)', layout: 'code' },
+                      'tpl-magicui-core': { bg: 'linear-gradient(135deg, #030712 0%, #130f26 100%)', cardBg: 'rgba(255,255,255,0.05)', border: 'rgba(139,92,246,0.38)', accent: '#8b5cf6', text: 'rgba(255,255,255,0.85)', sub: 'rgba(167,139,250,0.45)', layout: 'bento' },
+                      'tpl-yuji-mui': { bg: 'linear-gradient(135deg, #16092f 0%, #0d1116 100%)', cardBg: 'rgba(255,255,255,0.07)', border: 'rgba(168,85,247,0.35)', accent: '#a855f7', text: 'rgba(255,255,255,0.85)', sub: 'rgba(216,180,254,0.45)', layout: 'hero' },
+                      'tpl-soumya-particle': { bg: 'radial-gradient(circle at 70% 25%, #2e1065 0%, #0c0513 75%)', cardBg: 'rgba(25,18,46,0.85)', border: 'rgba(199,112,240,0.45)', accent: '#c770f0', text: 'rgba(255,255,255,0.88)', sub: 'rgba(0,210,223,0.45)', layout: 'hero' },
+                      'tpl-devfolio': { bg: 'linear-gradient(135deg, #ffffff 0%, #f3e8ff 100%)', cardBg: 'rgba(85,25,139,0.06)', border: 'rgba(85,25,139,0.22)', accent: '#55198b', text: 'rgba(17,24,39,0.85)', sub: 'rgba(107,114,128,0.4)', layout: 'hero' },
+                      'tpl-lrc-portfolio': { bg: 'radial-gradient(circle at 20% 20%, rgba(152,44,240,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(13,235,216,0.28), transparent 50%), #030712', cardBg: 'rgba(17,24,39,0.78)', border: 'rgba(13,235,216,0.4)', accent: '#0debd8', text: 'rgba(255,255,255,0.88)', sub: 'rgba(192,132,252,0.45)', layout: 'hero' },
+                    };
+                    const theme = GALLERY_PREVIEWS[tmpl.id] || { bg: 'linear-gradient(135deg, #090d16 0%, #151e32 100%)', cardBg: 'rgba(255,255,255,0.05)', border: 'rgba(255,255,255,0.1)', accent: accentColor, text: 'rgba(255,255,255,0.8)', sub: 'rgba(255,255,255,0.3)', layout: 'hero' };
+                    return (
                   <div
                     style={{
                       height: 200,
-                      background: 'linear-gradient(135deg, #090d16 0%, #151e32 100%)',
+                      background: theme.bg,
                       padding: 20,
                       position: 'relative',
                       display: 'flex',
@@ -1356,8 +1463,8 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="mono" style={{ fontSize: 11, color: '#3b82f6', background: 'rgba(59,130,246,0.15)', padding: '3px 8px', borderRadius: 6 }}>
-                        NEXT.JS SSR
+                      <span className="mono" style={{ fontSize: 11, color: theme.accent, background: 'rgba(15,23,42,0.72)', border: `1px solid ${theme.border}`, padding: '3px 8px', borderRadius: 6 }}>
+                        {tmpl.renderMode === 'nextjs-direct' ? 'NEXT.JS DIRECT' : 'OCI ARTIFACT'}
                       </span>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {isSelected && (
@@ -1376,26 +1483,51 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                     {/* Miniature UI Card Mockup */}
                     <div
                       style={{
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.08)',
+                        background: theme.cardBg,
+                        border: `1px solid ${theme.border}`,
                         borderRadius: 14,
                         padding: 12,
                         backdropFilter: 'blur(8px)',
+                        display: theme.layout === 'sidebar' ? 'grid' : 'block',
+                        gridTemplateColumns: theme.layout === 'sidebar' ? '44px 1fr' : undefined,
+                        gap: theme.layout === 'sidebar' ? 10 : undefined,
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                        <div style={{ width: 28, height: 28, borderRadius: '50%', background: accentColor }} />
-                        <div>
-                          <div style={{ width: 80, height: 8, borderRadius: 4, background: 'rgba(255,255,255,0.7)', marginBottom: 4 }} />
-                          <div style={{ width: 120, height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.3)' }} />
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <div style={{ flex: 1, height: 24, borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
-                        <div style={{ flex: 1, height: 24, borderRadius: 6, background: 'rgba(255,255,255,0.06)' }} />
-                      </div>
+                      {theme.layout === 'sidebar' ? (
+                        <>
+                          <div style={{ borderRight: `1px solid ${theme.border}`, paddingRight: 8, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                            <div style={{ width: 22, height: 22, borderRadius: '50%', background: theme.accent }} />
+                            <div style={{ width: '100%', height: 4, borderRadius: 2, background: theme.sub }} />
+                            <div style={{ width: '80%', height: 4, borderRadius: 2, background: theme.sub }} />
+                          </div>
+                          <div>
+                            <div style={{ width: '65%', height: 8, borderRadius: 4, background: theme.text, marginBottom: 6 }} />
+                            <div style={{ width: '90%', height: 6, borderRadius: 3, background: theme.sub, marginBottom: 8 }} />
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <div style={{ flex: 1, height: 22, borderRadius: 6, border: `1px solid ${theme.border}` }} />
+                              <div style={{ flex: 1, height: 22, borderRadius: 6, border: `1px solid ${theme.border}` }} />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                            <div style={{ width: 28, height: 28, borderRadius: theme.layout === 'code' ? 6 : '50%', background: theme.accent }} />
+                            <div>
+                              <div style={{ width: 88, height: 8, borderRadius: 4, background: theme.text, marginBottom: 5 }} />
+                              <div style={{ width: 132, height: 6, borderRadius: 3, background: theme.sub }} />
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <div style={{ flex: theme.layout === 'bento' ? 1.5 : 1, height: 24, borderRadius: 6, border: `1px solid ${theme.border}`, background: 'rgba(255,255,255,0.03)' }} />
+                            <div style={{ flex: 1, height: 24, borderRadius: 6, border: `1px solid ${theme.border}`, background: 'rgba(255,255,255,0.03)' }} />
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
+                    );
+                  })()}
 
                   {/* Template Meta & Info */}
                   <div style={{ padding: 24, display: 'grid', gap: 16, flex: 1 }}>
@@ -1407,6 +1539,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                       <p className="muted" style={{ fontSize: 13, margin: 0, lineHeight: 1.5 }}>
                         {tmpl.description || tmpl.tagline}
                       </p>
+                      <p className="muted" style={{ margin: '8px 0 0', fontSize: 12 }}>{tmpl.framework} · Approved for: {tmpl.approvedDomains.join(', ')}</p>
                     </div>
 
                     {/* Supported Sections Pills */}
@@ -1444,7 +1577,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                         variant="glass"
                         block
                         icon={<WebsiteIcons.preview />}
-                        onClick={handleOpenPreview}
+                        onClick={() => previewIntegratedTemplate(tmpl.id, tmpl.version)}
                       >
                         Preview
                       </Button>
@@ -1453,7 +1586,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
                         variant={isSelected ? 'glass' : 'primary'}
                         block
                         disabled={isSelected || selectingTemplate}
-                        onClick={() => handleSelectTemplate(tmpl.id, tmpl.version)}
+                        onClick={() => selectIntegratedTemplate(tmpl)}
                       >
                         {isSelected ? 'Selected' : 'Select Template'}
                       </Button>
@@ -1464,11 +1597,22 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
             })}
           </div>
 
-          {templates.length === 0 ? (
-            <div className="glass" style={{ padding: 20, borderRadius: 18, border: '1px solid var(--line)', fontSize: 13, color: 'var(--text-2)' }}>
-              No approved templates are available. The template registry could not be reached, so no template is being advertised.
-            </div>
-          ) : null}
+          {phaseFiveTemplates.length === 0 && <div className="glass muted" role={phaseFiveCatalogStatus === 'error' ? 'alert' : 'status'} style={{ padding: 20, borderRadius: 18, border: '1px solid var(--line)', fontSize: 13 }}>
+              {phaseFiveCatalogStatus === 'loading'
+                ? 'Loading verified templates…'
+                : phaseFiveCatalogStatus === 'error'
+                  ? `${phaseFiveCatalogError} Check that the current OneVue backend is running and refresh this page.`
+                  : 'The template registry loaded, but it has no verified and selectable templates.'}
+          </div>}
+
+          {phaseFivePreview && <div className="scrim" style={{ position: 'fixed', inset: 0, zIndex: 10000, display: 'flex', flexDirection: 'column', background: '#0b1020' }}><header className="glass" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 18px', borderRadius: 0, color: '#f8fafc' }}><div><strong>{phaseFivePreview.renderMode === 'nextjs-direct' ? 'Direct template preview' : 'Original template preview'}</strong><span className="muted" style={{ marginLeft: 12, fontSize: 12 }}>{phaseFiveTemplates.find((item) => item.id === phaseFivePreview.templateId)?.name || phaseFivePreview.templateId} · private owner preview · click editable content to edit</span></div><button className="btn btn-secondary" onClick={() => { setPhaseFivePreview(null); setEditorAvailableSlots([]); setSelectedEditorSlot(''); }}>← Back to gallery</button></header>
+            {phaseFivePreview.renderMode === 'nextjs-direct' ? (
+              <div style={{ width: '100%', flex: 1, minHeight: 0, overflow: 'auto', background: '#0b1020' }}>
+                {window.NextJsTemplateRenderer ? <NextJsTemplateRenderer templateId={phaseFivePreview.templateId} profileData={phaseFivePreview.profileData} textOverrides={editorText} imageOverrides={editorImageData} onEdit={(slotId) => { if (editorAvailableSlots.includes(slotId)) setSelectedEditorSlot(slotId); }} /> : <p role="alert" style={{ padding: 24, color: '#9f1239' }}>The direct template renderer has not loaded. Refresh OneVue and try again.</p>}
+              </div>
+            ) : <iframe ref={phaseFiveIframeRef} onLoad={syncOwnerPreview} title={`${phaseFivePreview.templateId} original template preview`} src={phaseFivePreview.previewUrl} sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer" style={{ width: '100%', flex: 1, border: 0, background: '#fff' }} />}
+            {selectedPreviewEditorSlot && <aside aria-label={`Edit ${selectedPreviewEditorSlot.label}`} style={{ position: 'absolute', top: 58, right: 0, bottom: 0, width: 'min(360px, 40vw)', overflowY: 'auto', padding: 20, color: '#f8fafc', background: '#111827', borderLeft: '1px solid rgba(255,255,255,.16)', boxShadow: '0 0 24px rgba(0,0,0,.3)' }}><div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}><div><strong>Edit {selectedPreviewEditorSlot.label}</strong><p style={{ margin: '4px 0 0', color: '#aeb8ca', fontSize: 12 }}>Changes update the preview as you type.</p></div><button type="button" aria-label="Close editor" onClick={() => setSelectedEditorSlot('')} style={{ color: 'inherit', background: 'transparent', border: 0, fontSize: 20, lineHeight: 1 }}>×</button></div>{selectedPreviewEditorSlot.kind === 'text' ? <label style={{ display: 'grid', gap: 8 }}><span>{selectedPreviewEditorSlot.label}</span><textarea autoFocus maxLength={selectedPreviewEditorSlot.maxLength} required={Boolean(selectedPreviewEditorSlot.required)} placeholder="Leave blank to keep profile content" value={editorText[selectedPreviewEditorSlot.id] ?? ''} disabled={!editorAvailableSlots.includes(selectedPreviewEditorSlot.id)} onFocus={() => setSelectedEditorSlot(selectedPreviewEditorSlot.id)} onChange={(event) => setEditorText((current) => ({ ...current, [selectedPreviewEditorSlot.id]: event.target.value }))} rows={selectedPreviewEditorSlot.maxLength > 240 ? 4 : 2} style={{ width: '100%', color: '#111827' }} /></label> : <div style={{ display: 'grid', gap: 12 }}><label style={{ display: 'grid', gap: 8 }}><span>{selectedPreviewEditorSlot.label} (max {Math.round(selectedPreviewEditorSlot.maxBytes / 1024)} KB)</span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={!editorAvailableSlots.includes(selectedPreviewEditorSlot.id)} onChange={(event) => uploadEditorImage(selectedPreviewEditorSlot.id, event.target.files?.[0], phaseFivePreview.templateId)} /></label>{editorImageData[selectedPreviewEditorSlot.id] && <img alt={`Preview for ${selectedPreviewEditorSlot.label}`} src={editorImageData[selectedPreviewEditorSlot.id]} style={{ width: '100%', aspectRatio: String(selectedPreviewEditorSlot.aspectRatio), objectFit: 'cover', borderRadius: 8 }} />}</div>}</aside>}
+          </div>}
 
           <div
             className="glass"
@@ -1486,124 +1630,7 @@ function StudentWebsitePage({ session, studentProfile, basePath = '/app/student'
       )}
 
       {/* =========================================================================
-          TAB 3: CUSTOMIZE
-          ========================================================================= */}
-      {subTab === 'customize' && (
-        <div style={{ display: 'grid', gap: 24 }}>
-          <div>
-            <h3 style={{ fontSize: 22, margin: '0 0 6px' }}>Customize Website Sections</h3>
-              <p className="muted" style={{ fontSize: 14, margin: 0 }}>
-              Choose which {identityLabel.toLowerCase()} sections appear and the order they use. Only sections supported by {activeTemplate.name} are listed. These choices stay in the draft until you publish.
-            </p>
-          </div>
-
-          <div
-            className="glass"
-            style={{
-              padding: 28,
-              borderRadius: 24,
-              border: '1px solid var(--line)',
-              display: 'grid',
-              gap: 28,
-            }}
-          >
-            {/* Visible Sections Checklist */}
-            <div>
-              <div style={{ marginBottom: 12 }}>
-                <label className="field-label" style={{ fontSize: 14, margin: 0, display: 'block' }}>
-                  Publicly Enabled Sections
-                </label>
-                <span className="muted" style={{ fontSize: 13 }}>
-                  {customizableSections.length
-                    ? `${customizableSections.length} sections from your ${identityLabel.toLowerCase()} identity can be enabled here.`
-                    : 'No sections for this identity are supported by the selected template.'}
-                </span>
-              </div>
-
-              {customizableSections.length ? (
-                <EditorSectionVisibility
-                  sections={customizableSections}
-                  selected={visibleSections}
-                  onChange={setVisibleSections}
-                />
-              ) : (
-                <EmptyState
-                  title="No compatible sections"
-                  body="The selected template does not render any sections for this identity. Choose another registered template or review the template limits below."
-                />
-              )}
-            </div>
-
-            {activeTemplate && activeTemplate.presentation && activeTemplate.presentation.sectionOrder && customizableSections.length ? (
-              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-                <label className="field-label" style={{ fontSize: 14, margin: '0 0 8px', display: 'block' }}>
-                  Section order
-                </label>
-                <p className="muted" style={{ fontSize: 12, margin: '0 0 12px' }}>
-                  Reorder the sections available to your identity and this template. Entry order inside each section is saved on the profile.
-                </p>
-                <EditorSectionOrder
-                  sections={customizableSections}
-                  order={sectionOrder}
-                  disabled={savingCustomization}
-                  onChange={setSectionOrder}
-                />
-              </div>
-            ) : null}
-
-            {unsupportedSections.length > 0 && (
-              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-                <p className="field-label" style={{ marginTop: 0 }}>Not supported by {activeTemplate.name}</p>
-                <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
-                  These sections are not offered or published by the current template. Their saved content stays on your identity and returns when a compatible template is selected.
-                </p>
-                <ul className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
-                  {unsupportedSections.map((section) => <li key={section.id}>{section.label}</li>)}
-                </ul>
-              </div>
-            )}
-
-            {activeTemplate && Array.isArray(activeTemplate.limits) && activeTemplate.limits.length > 0 ? (
-              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-                <p className="field-label" style={{ marginTop: 0 }}>Template limits</p>
-                <ul className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
-                  {activeTemplate.limits.map((limit) => <li key={limit}>{limit}</li>)}
-                </ul>
-              </div>
-            ) : null}
-
-            {/* Save Customization Buttons */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, borderTop: '1px solid var(--line)', paddingTop: 20 }}>
-              {customizationDirty && (
-                <span className="badge" style={{ fontSize: 11, color: '#f59e0b', border: '1px solid rgba(245, 158, 11, 0.4)' }}>
-                  Unsaved draft changes
-                </span>
-              )}
-              <Button
-                variant="glass"
-                onClick={() => {
-                  setThemeMode('system');
-                  setAccentColor('#3b82f6');
-                  setVisibleSections((contractData && contractData.defaultSections ? contractData.defaultSections.visible : []).filter((id) => allowedSectionIds.indexOf(id) !== -1));
-                  setSectionOrder((contractData && contractData.defaultSections ? contractData.defaultSections.order : []).filter((id) => allowedSectionIds.indexOf(id) !== -1));
-                }}
-              >
-                Reset to defaults
-              </Button>
-              <Button
-                variant="primary"
-                loading={savingCustomization}
-                onClick={handleSaveCustomization}
-              >
-                Save Preferences
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          TAB 4: PUBLISH & HISTORY
+          TAB 3: PUBLISH & HISTORY
           ========================================================================= */}
       {subTab === 'publish-history' && (
         <div style={{ display: 'grid', gap: 28 }}>

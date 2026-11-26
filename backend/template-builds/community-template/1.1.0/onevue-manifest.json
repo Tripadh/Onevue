@@ -1,0 +1,30 @@
+{
+  "templateId": "community-template",
+  "templateVersion": "1.1.0",
+  "sourceCommitSha": "4e73ad9d1a3b5c7e9f0123456789abcdef012345",
+  "supportedDtoVersions": [
+    "1.0.0"
+  ],
+  "entrypoint": "index.html",
+  "totalFiles": 3,
+  "totalBytes": 726648,
+  "builtAt": "2026-10-30T13:34:59.880Z",
+  "files": [
+    {
+      "relativePath": "assets/index-rjjXbK8O.js",
+      "sizeBytes": 661569,
+      "sha256": "17e060d79e29ba41566ce671b7f84ce4c10c476d7835f2225095e043306b07ce"
+    },
+    {
+      "relativePath": "assets/index-Xx6-cmgs.css",
+      "sizeBytes": 63908,
+      "sha256": "6a814a6770f2607b434ced1f38f1705811cc62220aab130957c14c5b58cd442f"
+    },
+    {
+      "relativePath": "index.html",
+      "sizeBytes": 1171,
+      "sha256": "d169312e8706cf31d8dddb815ee4d70423a9dc91a371a38fd837c387bc7b0df0"
+    }
+  ],
+  "manifestSha256": "767564f53982e1f38a40fe05e7c62010213d2f10ce5bbde00d2b267ecf5957d8"
+}

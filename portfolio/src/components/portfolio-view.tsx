@@ -63,12 +63,13 @@ export default function PortfolioView({ data }: PortfolioViewProps) {
 
   return (
     <main
-      className="portfolio-shell min-h-dvh flex flex-col gap-14 relative"
-      style={accent ? ({ ["--portfolio-accent" as string]: accent } as React.CSSProperties) : undefined}
+      className={`portfolio-shell portfolio-theme-${data.templateId || "magicui-portfolio"} portfolio-layout-${data.layoutPreset || "centered"} portfolio-background-${data.backgroundPreset || "solid"} ${data.motionPreset === "off" ? "portfolio-motion-off" : ""} min-h-dvh flex flex-col gap-14 relative`}
+      style={{ ...(accent ? ({ ["--portfolio-accent" as string]: accent } as React.CSSProperties) : {}), ...(data.backgroundColor ? { backgroundColor: data.backgroundColor } : {}), fontFamily: data.fontPreset === "serif" ? "Georgia, serif" : data.fontPreset === "mono" ? "monospace" : undefined }}
     >
       {/* 1. Hero Section */}
       {visibleSections.hero && (
         <section id="hero" data-section="hero" style={{ order: -10 }}>
+          {data.bannerUrl && <img className="portfolio-banner" src={data.bannerUrl} alt="" loading="lazy" />}
           <div className="mx-auto w-full max-w-2xl space-y-8">
             <div className="gap-2 gap-y-6 flex flex-col md:flex-row justify-between">
               <div className="gap-2 flex flex-col order-2 md:order-1">
@@ -85,6 +86,7 @@ export default function PortfolioView({ data }: PortfolioViewProps) {
                     text={data.description}
                   />
                 )}
+                {data.statusMessage && <p className="portfolio-status-message">{data.statusMessage}</p>}
                 {data.location && (
                   <BlurFade delay={BLUR_FADE_DELAY * 2}>
                     <p className="text-xs text-muted-foreground">{data.location}</p>

@@ -88,7 +88,24 @@ const MAGICUI = {
   ],
 };
 
-const TEMPLATES = [MAGICUI];
+const personalTemplate = (id, name, description) => ({
+  ...MAGICUI, id, version: "1.0.0", name, role: "personal",
+  description, identities: ["personal"],
+  presentation: { ...MAGICUI.presentation, typography: true, backgrounds: true, layoutPresets: true, effects: true },
+  media: { ...MAGICUI.media, galleries: true, videoEmbed: false },
+  limits: [
+    "Supports controlled solid backgrounds, approved typography and layout presets, and subtle motion.",
+    "External media is linked through approved HTTPS providers; executable embeds and uploaded video are not supported.",
+    "Only public eligible image assets attached to this account can appear on the published page.",
+    "Motion is disabled when the visitor prefers reduced motion.",
+  ],
+});
+const TEMPLATES = [
+  MAGICUI,
+  personalTemplate("personal-minimal", "Minimal Identity", "Quiet typography and a focused personal introduction."),
+  personalTemplate("personal-dark", "Dark Expression", "A dark, media-led personal presence with layered surfaces."),
+  personalTemplate("personal-creative", "Creative Space", "An expressive personal page for cards, interests, and galleries."),
+];
 
 function listTemplates() {
   return TEMPLATES.map((template) => Object.assign({}, template, {
@@ -256,7 +273,10 @@ function presentationForTemplate(templateId, customization, identity) {
   const source = customization && typeof customization === "object" ? customization : {};
   const hex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
-  let accentColor = "#3b82f6";
+  const personalTemplate = template.role === "personal" && identity === "personal";
+  let accentColor = personalTemplate
+    ? (template.id === "personal-dark" ? "#a78bfa" : template.id === "personal-creative" ? "#db4f91" : "#4547a8")
+    : "#3b82f6";
   if (source.accentColor !== undefined && source.accentColor !== null && String(source.accentColor).trim() !== "") {
     const accent = String(source.accentColor).trim();
     if (!template.presentation.accentColor) {
@@ -268,7 +288,7 @@ function presentationForTemplate(templateId, customization, identity) {
     accentColor = accent;
   }
 
-  let themeMode = "system";
+  let themeMode = personalTemplate && template.id === "personal-dark" ? "dark" : "system";
   if (source.themeMode !== undefined && source.themeMode !== null && source.themeMode !== "") {
     if (!template.presentation.themeMode) {
       throw new Error("This template does not apply a theme.");
@@ -336,12 +356,28 @@ function presentationForTemplate(templateId, customization, identity) {
     }
   }
 
-  return {
+  const result = {
     accentColor,
     themeMode,
     visibleSections,
     sectionOrder,
   };
+  if (personalTemplate) {
+    const personalDefaults = {
+      "personal-minimal": { backgroundColor: "#ffffff", backgroundPreset: "solid", fontPreset: "sans", layoutPreset: "centered" },
+      "personal-dark": { backgroundColor: "#100e16", backgroundPreset: "aurora-gradient", fontPreset: "sans", layoutPreset: "editorial" },
+      "personal-creative": { backgroundColor: "#fff8fb", backgroundPreset: "soft-gradient", fontPreset: "serif", layoutPreset: "grid" },
+    }[template.id] || { backgroundColor: "#ffffff", backgroundPreset: "solid", fontPreset: "sans", layoutPreset: "centered" };
+    const background = String(source.backgroundColor || personalDefaults.backgroundColor);
+    if (!hex.test(background)) throw new Error("Invalid backgroundColor.");
+    const backgroundPreset = source.backgroundPreset || personalDefaults.backgroundPreset;
+    const fontPreset = source.fontPreset || personalDefaults.fontPreset;
+    const layoutPreset = source.layoutPreset || personalDefaults.layoutPreset;
+    const motionPreset = source.motionPreset || "subtle";
+    if (!["solid", "soft-gradient", "aurora-gradient"].includes(backgroundPreset) || !["sans", "serif", "mono"].includes(fontPreset) || !["centered", "editorial", "grid"].includes(layoutPreset) || !["off", "subtle"].includes(motionPreset)) throw new Error("Invalid Personal appearance preset.");
+    Object.assign(result, { backgroundColor: background, backgroundPreset, fontPreset, layoutPreset, motionPreset });
+  }
+  return result;
 }
 
 function publishedCustomization(revisionPresentation, configCustomization, templateId, identity) {

@@ -1,0 +1,44 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Contact",
+        "title_short_nav": "Contact",
+        "title_long_prefix": "Get in touch",
+        "title_long": "{{Contact}} Me"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticleInfoList",
+      "settings": {
+        "order_items_by": "id",
+        "order_items_sort": "asc"
+      },
+      "locales": {
+        "en": {
+          "title": "Direct Contact Information"
+        }
+      },
+      "items": [
+        {
+          "id": 1,
+          "faIcon": "fa-solid fa-envelope",
+          "label": "sarah.jenkins@infra-lead.io",
+          "link": {
+            "href": "mailto:sarah.jenkins@infra-lead.io",
+            "tooltipString": "email_me"
+          },
+          "copyToClipboardButton": true,
+          "locales": {
+            "en": {
+              "title": "E-mail"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

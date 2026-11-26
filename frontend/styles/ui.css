@@ -391,3 +391,39 @@
 .student-nav-btn:active {
   transform: scale(0.98);
 }
+.personal-studio { max-width: 1100px; margin: 0 auto; padding: 36px 28px 72px; color: var(--text-1); }
+.personal-studio-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:28px; }
+.personal-studio-heading h1 { margin:8px 0; font-size:clamp(28px,4vw,42px); letter-spacing:-.04em; }
+.personal-studio-heading p,.personal-empty,.personal-editor-panel p { color:var(--text-3); }
+.personal-studio-tabs { display:flex; gap:8px; overflow-x:auto; padding:4px 0 14px; border-bottom:1px solid var(--line); }
+.personal-studio-tabs button { flex:none; border:0; background:transparent; color:var(--text-3); padding:10px 14px; border-radius:10px; cursor:pointer; }
+.personal-studio-tabs button.active { color:var(--text-1); background:var(--glass-hi); }
+.personal-editor-panel { margin-top:22px; padding:26px; border:1px solid var(--line); border-radius:16px; background:var(--glass); display:grid; gap:16px; }
+.personal-editor-panel header { display:flex; justify-content:space-between; align-items:center; }
+.personal-editor-panel h2 { margin:0; font-size:20px; }
+.personal-editor-panel label { display:grid; gap:7px; color:var(--text-2); font-size:13px; }
+.personal-editor-panel input:not([type=checkbox]),.personal-editor-panel textarea,.personal-editor-panel select { width:100%; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--text-1); padding:11px 12px; font:inherit; }
+.personal-editor-panel textarea { min-height:120px; resize:vertical; }
+.personal-record { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; padding:16px 0; border-top:1px solid var(--line); }
+.personal-visibility { display:flex!important; align-items:center; gap:8px!important; }
+.personal-row-actions { display:flex; gap:8px; align-items:center; }
+.personal-row-actions button { border:1px solid var(--line); background:transparent; border-radius:8px; color:var(--text-2); padding:7px 10px; cursor:pointer; }
+.personal-studio-footer { position:sticky; bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:16px; margin-top:24px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--glass-hi); }
+.personal-studio-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.personal-studio nav[aria-label] { scrollbar-width:thin; }
+.personal-template-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-top:22px; }
+.personal-template-card { padding:20px; border:1px solid var(--line); border-radius:14px; background:var(--surface); }
+.personal-template-card.selected { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.personal-template-card h2 { margin:18px 0 8px; font-size:19px; }
+.personal-template-card p { min-height:52px; color:var(--text-3); }
+.personal-template-swatch { display:block; height:110px; border-radius:8px; background:linear-gradient(135deg,#fbfbfd,#e7e8ef); }
+.personal-template-swatch.personal-dark { background:radial-gradient(circle at 75% 25%,#8155c7,#282139 40%,#121116 82%); }
+.personal-template-swatch.personal-creative { background:linear-gradient(130deg,#ffe3ed 0 36%,#f9c985 36% 62%,#e8dcff 62%); border-radius:22px 6px 22px 6px; }
+.personal-preview-frame { margin:18px auto 0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:#090d16; transition:max-width .2s ease; }
+.personal-preview-frame.desktop { width:100%; max-width:100%; }
+.personal-preview-frame.mobile { width:390px; max-width:100%; }
+.personal-upload-row { margin-top:14px; }
+.personal-studio .personal-editor-panel header { align-items:center; }
+.personal-save-state { color:var(--accent); }
+@media(max-width:760px) { .personal-template-grid { grid-template-columns:1fr; } }
+@media(max-width:640px) { .personal-studio { padding:24px 14px 60px; } .personal-studio-heading { align-items:flex-start; flex-direction:column; } .personal-studio-footer { align-items:stretch; flex-direction:column; } .personal-editor-panel { padding:18px; } }

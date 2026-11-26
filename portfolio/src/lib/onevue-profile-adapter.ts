@@ -219,7 +219,9 @@ export interface PublicProfileDTO_v1 {
     initials: string;
     headline?: string;
     bio?: string;
+    statusMessage?: string;
     profilePhoto?: string;
+    bannerPhoto?: string;
     location: IPublicLocation;
     nationality?: string;
     currentStatus?: string;
@@ -246,6 +248,11 @@ export interface WebsiteCustomization {
   themeMode?: "light" | "dark" | "system";
   visibleSections?: string[];
   sectionOrder?: string[];
+  backgroundColor?: string;
+  backgroundPreset?: "solid" | "soft-gradient" | "aurora-gradient";
+  fontPreset?: "sans" | "serif" | "mono";
+  layoutPreset?: "centered" | "editorial" | "grid";
+  motionPreset?: "off" | "subtle";
 }
 
 export interface WebsiteMetadata {
@@ -414,7 +421,9 @@ export interface AdaptedPortfolioData {
   location?: string;
   description: string;
   summary: string;
+  statusMessage?: string;
   avatarUrl?: string;
+  bannerUrl?: string;
   skills: AdaptedSkill[];
   education: AdaptedEducation[];
   projects: AdaptedProject[];
@@ -443,6 +452,11 @@ export interface AdaptedPortfolioData {
   templateId: string;
   retainedFields: string[];
   accentColor?: string;
+  backgroundColor?: string;
+  backgroundPreset?: "solid" | "soft-gradient" | "aurora-gradient";
+  fontPreset?: "sans" | "serif" | "mono";
+  layoutPreset?: "centered" | "editorial" | "grid";
+  motionPreset?: "off" | "subtle";
   themeMode: "light" | "dark" | "system";
   sectionOrder: string[];
   visibleSections: {
@@ -791,7 +805,9 @@ export function adaptOneVueProfile(
   const initials = profile.initials || deriveInitials(name);
   const description = profile.headline || "";
   const summary = profile.bio || "";
+  const statusMessage = profile.statusMessage || undefined;
   const avatarUrl = resolveAvatarUrl(profile.profilePhoto, options?.assetOrigin);
+  const bannerUrl = resolveAvatarUrl(profile.bannerPhoto, options?.assetOrigin);
   const safeCanonical = sanitizeSafeUrl(dto.meta.canonicalUrl);
   const canonicalUrl = safeCanonical || `https://onevue.me/p/${encodeURIComponent(dto.meta.username || "")}`;
 
@@ -1309,7 +1325,9 @@ export function adaptOneVueProfile(
     location: locationFormatted,
     description,
     summary,
+    statusMessage,
     avatarUrl,
+    bannerUrl,
     skills: adaptedSkills,
     education: adaptedEducation,
     projects: adaptedProjects,
@@ -1339,6 +1357,11 @@ export function adaptOneVueProfile(
     accentColor: HEX_COLOR.test(String(website?.customization?.accentColor || ""))
       ? website?.customization?.accentColor
       : undefined,
+    backgroundColor: HEX_COLOR.test(String(website?.customization?.backgroundColor || "")) ? website?.customization?.backgroundColor : undefined,
+    backgroundPreset: ["solid", "soft-gradient", "aurora-gradient"].includes(String(website?.customization?.backgroundPreset)) ? website?.customization?.backgroundPreset as "solid" | "soft-gradient" | "aurora-gradient" : "solid",
+    fontPreset: ["sans", "serif", "mono"].includes(String(website?.customization?.fontPreset)) ? website?.customization?.fontPreset as "sans" | "serif" | "mono" : "sans",
+    layoutPreset: ["centered", "editorial", "grid"].includes(String(website?.customization?.layoutPreset)) ? website?.customization?.layoutPreset as "centered" | "editorial" | "grid" : "centered",
+    motionPreset: website?.customization?.motionPreset === "off" ? "off" : "subtle",
     themeMode:
       website?.customization?.themeMode === "light" ||
       website?.customization?.themeMode === "dark" ||

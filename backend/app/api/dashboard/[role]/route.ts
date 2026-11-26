@@ -85,6 +85,7 @@ export async function GET(
       freelancer: { title: "Freelancer Dashboard", defaultAudience: "client", checklistCount: 5 },
       creator: { title: "Creator Dashboard", defaultAudience: "media", checklistCount: 5 },
       business: { title: "Business Dashboard", defaultAudience: "partner", checklistCount: 5 },
+      personal: { title: "Personal Dashboard", defaultAudience: "community", checklistCount: 5 },
     };
 
     return json(req,

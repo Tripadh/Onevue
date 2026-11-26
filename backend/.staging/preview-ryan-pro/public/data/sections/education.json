@@ -1,0 +1,42 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Education",
+        "title_short_nav": "Education",
+        "title_long_prefix": "Academic",
+        "title_long": "{{Education}} & Training"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticleTimeline",
+      "locales": {},
+      "settings": {
+        "order_items_by": "id",
+        "order_items_sort": "asc"
+      },
+      "items": [
+        {
+          "id": "edu_uw_01",
+          "faIcon": "fa-solid fa-graduation-cap",
+          "faIconColors": {
+            "bg": "",
+            "fill": ""
+          },
+          "locales": {
+            "en": {
+              "title": "M.S. in Computer Science & Engineering",
+              "institution": "University of Washington",
+              "text": "M.S. in Computer Science & Engineering",
+              "list": [],
+              "tags": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

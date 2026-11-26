@@ -1,0 +1,154 @@
+{
+  "$schema": "https://onevue.id/schemas/template.v2.json",
+  "id": "tpl-mayank-vite",
+  "name": "Dev-Portfolio Vite",
+  "version": "1.0.0",
+  "author": "Mayank Agarwal",
+  "upstreamRepository": "https://github.com/mayankagarwal09/dev-portfolio.git",
+  "previewImage": "/templates/previews/tpl-mayank-vite.png",
+  "primaryDomain": "student",
+  "supportedDomains": [
+    "student",
+    "professional",
+    "freelancer"
+  ],
+  "isUniversal": true,
+  "framework": "React",
+  "frameworkVersion": "18.3.1",
+  "runtime": "client-spa",
+  "bundler": "Vite 8.0.16",
+  "language": "JavaScript",
+  "styling": {
+    "engine": "Bootstrap 5.3 + Styled-Components 5.3",
+    "scoped": false,
+    "darkMode": true,
+    "themeTokens": {
+      "lightTheme": "--theme-light",
+      "darkTheme": "--theme-dark"
+    }
+  },
+  "capabilities": {
+    "colorCustomization": true,
+    "typographyCustomization": false,
+    "sectionOrdering": true,
+    "sectionToggling": true,
+    "imageUploads": {
+      "avatar": true,
+      "projectThumbnails": true,
+      "coverPhoto": false
+    },
+    "animation": "React Awesome Reveal (Fade, Zoom) + Typewriter",
+    "threeD": false
+  },
+  "license": {
+    "type": "MIT",
+    "gateStatus": "VERIFIED_APPROVED",
+    "commercialUsePermitted": true,
+    "attributionRequired": true,
+    "file": "LICENSE.md"
+  },
+  "integration": {
+    "status": "READY",
+    "adapter": "json-endpoint-adapter",
+    "difficulty": "Low",
+    "recommendedRole": "Universal Standard (Pre-decoupled JSON endpoints)"
+  },
+  "requiredProfileFields": [
+    "fullName",
+    "headline",
+    "aboutText",
+    "contactEmail"
+  ],
+  "optionalProfileFields": [
+    "avatarUrl",
+    "resumeUrl",
+    "socialLinks",
+    "skills",
+    "education",
+    "experience",
+    "projects"
+  ],
+  "sections": [
+    {
+      "id": "navbar",
+      "label": "Navigation Bar",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["brandTitle", "navLinks", "themeToggle"]
+    },
+    {
+      "id": "home",
+      "label": "Home & Hero",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["greeting", "typewriterRoles", "socialIcons"]
+    },
+    {
+      "id": "about",
+      "label": "About Me",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["avatar", "bioParagraphs"]
+    },
+    {
+      "id": "skills",
+      "label": "Skills & Expertise",
+      "required": false,
+      "repeatable": false,
+      "blocks": ["skillBadges", "categoryGroups"]
+    },
+    {
+      "id": "education",
+      "label": "Education History",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["schoolCard", "degreeBadge", "dates"]
+    },
+    {
+      "id": "experiences",
+      "label": "Work Experience",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["jobCard", "companyName", "roleTitle", "dates", "highlights"]
+    },
+    {
+      "id": "projects",
+      "label": "Featured Projects",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["projectCard", "thumbnail", "description", "links", "tagBadges"]
+    }
+  ],
+  "editor": {
+    "enabled": true,
+    "textSlots": [
+      { "id": "hero-name", "label": "Hero name", "dataPath": "home.name", "selector": ".hero-name", "maxLength": 80, "required": true },
+      { "id": "hero-status", "label": "Hero status", "dataPath": "home.status", "selector": ".hero-eyebrow", "maxLength": 120 },
+      { "id": "about-copy", "label": "About text", "dataPath": "about.about", "selector": ".about-bio-tile", "maxLength": 1200 },
+      { "id": "about-heading", "label": "Section heading", "selector": ".header", "maxLength": 100 },
+      { "id": "cta-work", "label": "Work button label", "selector": ".hero-cta .btn-pill", "selectorIndex": 0, "maxLength": 48 },
+      { "id": "cta-about", "label": "About button label", "selector": ".hero-cta .btn-pill", "selectorIndex": 1, "maxLength": 48 },
+      { "id": "nav-home", "label": "Home navigation label", "dataPath": "navbar.sections.0.title", "selector": ".navbar__link", "selectorIndex": 0, "maxLength": 32 },
+      { "id": "nav-about", "label": "About navigation label", "dataPath": "navbar.sections.1.title", "selector": ".navbar__link", "selectorIndex": 1, "maxLength": 32 },
+      { "id": "nav-skills", "label": "Skills navigation label", "dataPath": "navbar.sections.2.title", "selector": ".navbar__link", "selectorIndex": 2, "maxLength": 32 },
+      { "id": "nav-education", "label": "Education navigation label", "dataPath": "navbar.sections.3.title", "selector": ".navbar__link", "selectorIndex": 3, "maxLength": 32 },
+      { "id": "nav-experience", "label": "Experience navigation label", "dataPath": "navbar.sections.4.title", "selector": ".navbar__link", "selectorIndex": 4, "maxLength": 32 },
+      { "id": "nav-projects", "label": "Projects navigation label", "dataPath": "navbar.sections.5.title", "selector": ".navbar__link", "selectorIndex": 5, "maxLength": 32 }
+    ],
+    "imageSlots": [
+      { "id": "avatar", "label": "Profile image", "dataPath": "about.imageSource", "selector": ".about-image-tile img", "aspectRatio": 1, "maxBytes": 1048576, "maxZoom": 3 }
+    ],
+    "typography": { "fonts": [], "sizes": [], "weights": [], "styles": [], "alignments": [] },
+    "sectionTargets": [
+      { "id": "home", "selector": ".hero" },
+      { "id": "about", "selector": ".section-content-container:has(.about-bio-tile)" },
+      { "id": "skills", "selector": ".section-content-container:has(.skills-intro-tile)" },
+      { "id": "education", "selector": ".section-content-container:has(.tl--education)" },
+      { "id": "experiences", "selector": ".section-content-container:has(.tl--experience)" },
+      { "id": "projects", "selector": ".section-content-container:has(.project-card)" }
+    ],
+    "colorTargets": [],
+    "palettes": []
+  }
+}
+

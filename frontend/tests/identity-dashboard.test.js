@@ -11,12 +11,49 @@ const cardPagePath = path.join(__dirname, '..', 'components', 'dashboard', 'stud
 const cardPageSource = fs.readFileSync(cardPagePath, 'utf8');
 const registryPath = path.join(__dirname, '..', '..', 'backend', 'lib', 'templates', 'visiting-card-templates.ts');
 const registrySource = fs.readFileSync(registryPath, 'utf8');
+const accountPath = path.join(__dirname, '..', 'components', 'auth', 'account.jsx');
+const accountSource = fs.readFileSync(accountPath, 'utf8');
+const onboardingPath = path.join(__dirname, '..', 'components', 'auth', 'onboarding.jsx');
+const onboardingSource = fs.readFileSync(onboardingPath, 'utf8');
 
-test('shared dashboard config covers all five identity domains', () => {
-  for (const identity of ['student', 'freelancer', 'business', 'professional', 'creator']) {
+test('identity onboarding offers Personal and resolves it to its dedicated dashboard', () => {
+  assert.match(accountSource, /id: 'personal',\s+title: 'Personal'/);
+  assert.match(accountSource, /personal: '\/app\/personal'/);
+  assert.match(onboardingSource, /const options = window\.IDENTITY_OPTIONS/);
+  assert.match(appSource, /personal: '\/app\/personal'/);
+  assert.match(appSource, /'professional', 'freelancer', 'creator', 'business', 'personal'/);
+});
+
+test('shared dashboard config covers all six identity domains', () => {
+  for (const identity of ['student', 'freelancer', 'business', 'professional', 'creator', 'personal']) {
     assert.match(source, new RegExp(`^  ${identity}: \\{`, 'm'));
   }
   assert.match(source, /window\.SharedIdentityDashboard = SharedIdentityDashboard/);
+});
+
+test('Google account linking is available from the shared profile menu for every identity', () => {
+  assert.match(source, /Connect Google sign-in/);
+  assert.match(source, /auth\.linkGoogleAccount\(\)/);
+  assert.match(appSource, /google_callback_account_conflict:[^\n]*profile menu[^\n]*Connect Google sign-in/);
+  assert.match(appSource, /params\.get\('reason'\) === 'google_linked'/);
+});
+
+test('Personal routes to its dedicated studio with profile, media, template, and draft preview flows', () => {
+  const studioPath = path.join(__dirname, '..', 'components', 'dashboard', 'personal', 'PersonalStudio.jsx');
+  const studio = fs.readFileSync(studioPath, 'utf8');
+  assert.match(source, /^  personal: \{/m);
+  assert.match(source, /identity === 'personal' && window\.PersonalStudio/);
+  for (const section of ['Overview', 'Profile', 'Social links', 'Interests & hobbies', 'Favorites', 'Quotes', 'Custom cards', 'Media & gallery', 'Appearance', 'Templates', 'Website preview', 'Website settings']) {
+    assert.ok(studio.includes(`"${section}"`), `missing Personal studio section: ${section}`);
+  }
+  for (const template of ['personal-minimal', 'personal-dark', 'personal-creative']) assert.ok(studio.includes(template));
+  assert.match(studio, /\/student\/website\/preview/);
+  assert.match(studio, /\/assets/);
+  assert.match(studio, /beforeunload/);
+  assert.match(studio, /onDirtyChange/);
+  assert.match(studio, /username\.trim\(\) && username\.trim\(\) !== \(config\?\.username \|\| ""\)/);
+  assert.match(studio, /websiteConfig = await requestConfig/);
+  assert.match(source, /unsaved Personal website changes/);
 });
 
 test('identity-only dashboard fields stay scoped to their domain', () => {
@@ -35,13 +72,14 @@ test('identity-only dashboard fields stay scoped to their domain', () => {
   assert.doesNotMatch(studentConfig, /\['Business presence analytics'/);
 });
 
-test('all five identity routes use the shared visiting-card page and canonical catalog', () => {
+test('all six identity routes use the shared visiting-card page and canonical catalog', () => {
   for (const [identity, basePath] of [
     ['student', '/app/student'],
     ['freelancer', '/app/freelancer'],
     ['business', '/app/business'],
     ['professional', '/app/professional'],
     ['creator', '/app/creator'],
+    ['personal', '/app/personal'],
   ]) {
     assert.match(appSource, new RegExp(`${identity}: '${basePath}'`));
     assert.match(source, new RegExp(`identity=\\{identity\\}`));

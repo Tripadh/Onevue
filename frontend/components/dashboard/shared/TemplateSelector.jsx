@@ -27,7 +27,7 @@
           ? window.OV.createCustomize.listTemplates().map((template) => template.id)
           : [];
         const approved = Array.isArray(data.templates) && data.success
-          ? data.templates.filter((template) => mirror.indexOf(template.id) !== -1)
+          ? data.templates.filter((template) => template.selectable || mirror.indexOf(template.id) !== -1)
           : [];
         if (approved.length) {
           setTemplates(approved);

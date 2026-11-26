@@ -1,0 +1,316 @@
+{
+  "templateId": "tpl-mayank-vite",
+  "templateVersion": "1.0.0",
+  "sourceCommitSha": "release-artifact",
+  "runtimeDataContract": "onevue-profile-v1",
+  "supportedDtoVersions": [
+    "1.0.0"
+  ],
+  "entrypoint": "index.html",
+  "totalFiles": 60,
+  "totalBytes": 2164555,
+  "builtAt": "2026-11-21T17:02:14.940Z",
+  "files": [
+    {
+      "relativePath": "assets/About-CK_ZLGmY.js",
+      "sizeBytes": 942,
+      "sha256": "88afe58fa3bbb7e193addf1481574a0e4a6093e4e690d163c4a6dbf767678b51"
+    },
+    {
+      "relativePath": "assets/About-D3g89hjt.css",
+      "sizeBytes": 377,
+      "sha256": "7447f6bfa214e5733c5fcef0447aed36fdff2e7b00f85911608ec0fa881bead2"
+    },
+    {
+      "relativePath": "assets/Education-Cki8kIv-.js",
+      "sizeBytes": 1275,
+      "sha256": "81656613d37a10ac97a611e4d21fd0fb220faadd4d1849d49b035d213f11e2d2"
+    },
+    {
+      "relativePath": "assets/Experience-BK7CQv08.js",
+      "sizeBytes": 1337,
+      "sha256": "6a5e33047986a59b858ce2f3ed9714b87a2fd1daadd24e6f79e6605e7f983750"
+    },
+    {
+      "relativePath": "assets/Header-SmweVl4c.js",
+      "sizeBytes": 283,
+      "sha256": "b1ed82790d31a43824f1336c3e90a0fd9b56e09e7d533841b9fee7bd1afd64f4"
+    },
+    {
+      "relativePath": "assets/index-CtcGWvdk.js",
+      "sizeBytes": 749540,
+      "sha256": "ec2da3381316dc34686a148c77a2939917cb61152649cd768a02a086b69bcb64"
+    },
+    {
+      "relativePath": "assets/index-Su3u7DjD.css",
+      "sizeBytes": 236064,
+      "sha256": "8367944a9b54230eb0471252e16b94d28a17d8c3ded110cc0b21273df44f51ea"
+    },
+    {
+      "relativePath": "assets/jsx-runtime-Dn_YclF2.js",
+      "sizeBytes": 7968,
+      "sha256": "69d8d9b5752d3eea0762c1d71123a64791e4fb7196449a9d772feae1eb0a43b4"
+    },
+    {
+      "relativePath": "assets/lib-x195WtjE.js",
+      "sizeBytes": 117946,
+      "sha256": "8c0f6a0d78a796fd30aa38038b66ba9e3d2dbc857c2cd7c55c3fe656700a0948"
+    },
+    {
+      "relativePath": "assets/Projects-B5uWm53O.js",
+      "sizeBytes": 2285,
+      "sha256": "7d7b1f0dd600b386b41f76a0b7268c980f6db7c3c5d0380b4b64c54deb9fff3d"
+    },
+    {
+      "relativePath": "assets/Projects-OQoXaCaW.css",
+      "sizeBytes": 1777,
+      "sha256": "da5c8110377b28476632ef890fad08b5742749e6b0a22d25e368d4735cc283dc"
+    },
+    {
+      "relativePath": "assets/Skills-Tkegzx3v.css",
+      "sizeBytes": 757,
+      "sha256": "6e45a616dcfa4c92923fc10b12923593011adbde24e64192bc9c2008154b6dca"
+    },
+    {
+      "relativePath": "assets/Skills-Uy7Tndk_.js",
+      "sizeBytes": 1198,
+      "sha256": "0160f475916c2e9d2edf08501970e3d1a1b3f2cf41f12d478ec48a2278c6cdd7"
+    },
+    {
+      "relativePath": "assets/ThemeProvider-CQRnyewH.js",
+      "sizeBytes": 993,
+      "sha256": "30c2b3dd1d9a8a1354525851e637a9e3beec525dbd1f715c215f3ab18dcc9666"
+    },
+    {
+      "relativePath": "assets/timeline-DrvUEUQi.css",
+      "sizeBytes": 1856,
+      "sha256": "dd8caeefc4b4613a0f90b5a0c32c31d278865fe0ef95448df37032f0baabae05"
+    },
+    {
+      "relativePath": "images/about/profile.png",
+      "sizeBytes": 8095,
+      "sha256": "f4783c360af9468c363ed613ffbea40a34f1437b329c1a1fda98563ba7ad69f5"
+    },
+    {
+      "relativePath": "images/education/lorem-ipsum.png",
+      "sizeBytes": 8368,
+      "sha256": "76d90dba461be28ed9e3261183d76691cd5417f3b01173f4053ac06c13f4501f"
+    },
+    {
+      "relativePath": "images/logo.png",
+      "sizeBytes": 8368,
+      "sha256": "76d90dba461be28ed9e3261183d76691cd5417f3b01173f4053ac06c13f4501f"
+    },
+    {
+      "relativePath": "images/projects/caaring-poster.png",
+      "sizeBytes": 326191,
+      "sha256": "cd9286836d7f81253de3ce7ac86872d080f64221170a3db21e281aa59f97cf75"
+    },
+    {
+      "relativePath": "images/projects/portfolio-poster.png",
+      "sizeBytes": 51060,
+      "sha256": "e702eadf4cdbb6a7a878fa7135ebed94d3e5c6e328e6952b41a919c656367968"
+    },
+    {
+      "relativePath": "images/projects/quiet-hours-poster.jpg",
+      "sizeBytes": 50411,
+      "sha256": "e7163b7eafaae66ea9526d7f4f18f5df859899c463f06598c3c1f5a609c1fcae"
+    },
+    {
+      "relativePath": "images/skills/android_new.png",
+      "sizeBytes": 4338,
+      "sha256": "e85e3d9fdf09c8ed8cbcdb00a9d3f1671ef0bbc4a41a0b52dcbe14144445dbcd"
+    },
+    {
+      "relativePath": "images/skills/android-jetpack.png",
+      "sizeBytes": 15021,
+      "sha256": "66f3adac6585d6455468487d4b13c62f2fea3cd4fa6ae24bcd8cae52d986fca3"
+    },
+    {
+      "relativePath": "images/skills/android-studio.png",
+      "sizeBytes": 37117,
+      "sha256": "9d1ed05bffd6a2d51f6b979ed572646c4a01f88eff2457187fbed755e616b17d"
+    },
+    {
+      "relativePath": "images/skills/bamboo.png",
+      "sizeBytes": 9094,
+      "sha256": "cb038301323da96fd5e897b448760209e27c9080f76b26ffe8a01acf069bd313"
+    },
+    {
+      "relativePath": "images/skills/c-plus-plus.svg",
+      "sizeBytes": 1946,
+      "sha256": "53cba6b2423878e159b963d63ab3e09286a5778a5ab8c383bd645ff9e91c5a7a"
+    },
+    {
+      "relativePath": "images/skills/cloudflare.png",
+      "sizeBytes": 6887,
+      "sha256": "9f33322b0f1be011978b3ffe594ed1bd87a145d031d243c49d640725d409055b"
+    },
+    {
+      "relativePath": "images/skills/css.png",
+      "sizeBytes": 91315,
+      "sha256": "d3b865cf2df2c8292d23a9b0b0361f4a6d58c7d6f3c9680bac7d39be4e51875d"
+    },
+    {
+      "relativePath": "images/skills/django.png",
+      "sizeBytes": 5726,
+      "sha256": "ff1a3f5ecd7219ffe7ad0c6bab928b6d316f92c6c7764fcadcf73b6ebdb2b0bc"
+    },
+    {
+      "relativePath": "images/skills/docker.png",
+      "sizeBytes": 13444,
+      "sha256": "5111ae6097870f5661f4e3f5a5739a6fa8685c1b969fb45a07aaba679507e16d"
+    },
+    {
+      "relativePath": "images/skills/firebase.png",
+      "sizeBytes": 9867,
+      "sha256": "427ade526a19b067d86994114076a6d3424c1f5a8206ac099d3a8ca3ce74513c"
+    },
+    {
+      "relativePath": "images/skills/git.png",
+      "sizeBytes": 2383,
+      "sha256": "a6df2fb8c4b89a8e76c9fbf7b0b9e5d26266c2014a6493f14800d7b4e184bd70"
+    },
+    {
+      "relativePath": "images/skills/google-play.png",
+      "sizeBytes": 10803,
+      "sha256": "0f8afde08d0cabe140bf614f923b6382c6d9e67b45af26cb9bc5d610a4062ffc"
+    },
+    {
+      "relativePath": "images/skills/html.png",
+      "sizeBytes": 8373,
+      "sha256": "e59870209892313e6a1ad2ca9ae975ee0c47eb5bcbf4b181a5c2fc76fe75031a"
+    },
+    {
+      "relativePath": "images/skills/java.png",
+      "sizeBytes": 10464,
+      "sha256": "0158da3c9e0a0aa9ae26ffcec2bf71efe612c7ec90d9f8879e23e4ad41bba1bc"
+    },
+    {
+      "relativePath": "images/skills/js.png",
+      "sizeBytes": 10268,
+      "sha256": "48d0217513ae3384382ceb2c2f835902b61acc001c0f130421d07ae69d74a72d"
+    },
+    {
+      "relativePath": "images/skills/kotlin.jpeg",
+      "sizeBytes": 3112,
+      "sha256": "ebd74287d7661ee547d1401a96acec66d96e3fbd6e93707b76f8153d58276ea2"
+    },
+    {
+      "relativePath": "images/skills/mongo-db.png",
+      "sizeBytes": 7003,
+      "sha256": "618f4b51dce7d25a2925941f7a23660a305c30399f8c5732c4af15debc1a6798"
+    },
+    {
+      "relativePath": "images/skills/mysql.png",
+      "sizeBytes": 10212,
+      "sha256": "bc5239664f00afc397c9d30ed92cba6c1aedcd551079978239050c76f75b6a69"
+    },
+    {
+      "relativePath": "images/skills/newrelic.png",
+      "sizeBytes": 8412,
+      "sha256": "9c88c9564ebc32845d524ca8c4c0e16fbd99b4e55a1555dae3b601da0302cbdc"
+    },
+    {
+      "relativePath": "images/skills/nodejs.png",
+      "sizeBytes": 26231,
+      "sha256": "72826ebb16c137616b8052da8cb9e061a5a9a3ebc3fdae0238635dc34e006d16"
+    },
+    {
+      "relativePath": "images/skills/openshift.png",
+      "sizeBytes": 12608,
+      "sha256": "d048c5ddb8e1d12341395c3670345592a0b8df3cf3246d4d324298a82e0085c2"
+    },
+    {
+      "relativePath": "images/skills/photoshop.png",
+      "sizeBytes": 9500,
+      "sha256": "d21968a06dd714a564984eb17673545d659761a807682bc39e7d95cc3e77efd0"
+    },
+    {
+      "relativePath": "images/skills/php.png",
+      "sizeBytes": 18146,
+      "sha256": "6fb7b1ebbf226256ff58cf1ba601c3909ea7e92f051e5ecc51443d57c61ebc55"
+    },
+    {
+      "relativePath": "images/skills/python.png",
+      "sizeBytes": 9955,
+      "sha256": "314ea70dbb88566678efd5e1855e35ea2b7d133af16e4c33bc574df6f80ba80a"
+    },
+    {
+      "relativePath": "images/skills/react-native.png",
+      "sizeBytes": 197278,
+      "sha256": "6f87b893dda3584dcd6bd01507073a6d7172808cd860057ad975ef50c15e99aa"
+    },
+    {
+      "relativePath": "images/skills/react.png",
+      "sizeBytes": 13348,
+      "sha256": "31e000ff180faab552db3f7252a5eca7b92cc3e97b5cc7d2aec70c4fc23be1ae"
+    },
+    {
+      "relativePath": "images/skills/typescript.png",
+      "sizeBytes": 30059,
+      "sha256": "123f376a9ef1ca913c5cfe09ed08000762e64cc63ce5eb03a658b0f8e9d55320"
+    },
+    {
+      "relativePath": "index.html",
+      "sizeBytes": 1299,
+      "sha256": "1a5faec53b31aa728ddd0ddaa7e62e4c3644b927d775b4d3b3984aa0d7a836e3"
+    },
+    {
+      "relativePath": "manifest.json",
+      "sizeBytes": 314,
+      "sha256": "c885113eab92ef16e72197ce9e04a84a08f1c642f8f6a32301c396670bd9f55e"
+    },
+    {
+      "relativePath": "profile/about.json",
+      "sizeBytes": 689,
+      "sha256": "3660f49d9768ec28919f02a8a154b15a6454f65cb1f0e0d1effee0a903a8043a"
+    },
+    {
+      "relativePath": "profile/education.json",
+      "sizeBytes": 208,
+      "sha256": "7aafe68d188022bbb815b6bb1f91a3299edf00e30602def2416e102c51c50489"
+    },
+    {
+      "relativePath": "profile/experiences.json",
+      "sizeBytes": 23,
+      "sha256": "a88c2d34f5fa9c55852c5b67c1cec94490e1d9d5da969bee2731090ea9a36a99"
+    },
+    {
+      "relativePath": "profile/home.json",
+      "sizeBytes": 155,
+      "sha256": "c696e162e1cbe73a65e4743de12f21c439e1da550ea6be1d90dc36857b92b647"
+    },
+    {
+      "relativePath": "profile/navbar.json",
+      "sizeBytes": 408,
+      "sha256": "ce856ebd15fccc667c1e0f9509222bc5e1042d0e28989c71b74bf0c1d917cc9b"
+    },
+    {
+      "relativePath": "profile/projects.json",
+      "sizeBytes": 412,
+      "sha256": "700c18cbfc1b64c460029938e0e57e38ae74ef46b90f6587cb725edaf254e254"
+    },
+    {
+      "relativePath": "profile/routes.json",
+      "sizeBytes": 422,
+      "sha256": "0f3195b928747996018b02f861a3b6c5c610b628e3a9fd0e3ca1a667bb8646c8"
+    },
+    {
+      "relativePath": "profile/skills.json",
+      "sizeBytes": 352,
+      "sha256": "aa0cc2e734fab1b9c3e0344bcc71896727e6d947ac8a2c867fb6cedf57fa361f"
+    },
+    {
+      "relativePath": "profile/social.json",
+      "sizeBytes": 202,
+      "sha256": "b8b2174f7498072e0ad961858f33b222733ad8648ca59e473f95730038db2b01"
+    },
+    {
+      "relativePath": "robots.txt",
+      "sizeBytes": 70,
+      "sha256": "e5ab0d231eeb01b4a982d1c79a6729cac9797ad15a69247e4f28ba6afc149b4c"
+    }
+  ],
+  "manifestSha256": "6f5081e203c5400215db669041b93b4fde79cc5d0e071760ad60cae948a97a6b"
+}

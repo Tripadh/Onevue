@@ -8,7 +8,7 @@ export async function OPTIONS() {
 
 export async function GET(
   req: Request,
-  context: { params: Promise<{ key: string }> | { key: string } }
+  context: { params: Promise<{ key: string }> }
 ) {
   try {
     const rawParams = await context.params;

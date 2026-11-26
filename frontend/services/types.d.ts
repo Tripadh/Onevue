@@ -7,7 +7,7 @@ export interface Env { API_MODE: ApiMode; API_URL: string; PUBLIC_BASE: string; 
 export interface User { id: string; name: string; email: string; username: string | null; createdAt: string }
 export interface Session { token: string; user: User }
 
-export type ProfileTypeId = 'student' | 'professional' | 'freelancer' | 'creator' | 'business';
+export type ProfileTypeId = 'student' | 'professional' | 'freelancer' | 'creator' | 'business' | 'personal';
 export interface ProfileType { id: ProfileTypeId; name: string; line: string; sections: string[]; glyph: string }
 
 export interface Experience { id: string; role: string; org: string; period: string; note: string }

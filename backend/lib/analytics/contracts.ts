@@ -81,4 +81,10 @@ export const IDENTITY_ANALYTICS_KPI_CONTRACT: Record<IdentityType, IdentityAnaly
     conversionActions: ["platform", "collaboration", "contact", "project"],
     labels: { audience: "Audience and collaborators", primaryConversion: "Creator actions", presence: "Creator presence" },
   },
+  personal: {
+    identity: "personal",
+    primaryResourceTypes: ["portfolio", "visiting_card", "tracked_link"],
+    conversionActions: ["link", "contact", "vcard", "website"],
+    labels: { audience: "Community", primaryConversion: "Profile actions", presence: "Personal presence" },
+  },
 };

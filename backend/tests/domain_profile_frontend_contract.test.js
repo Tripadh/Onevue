@@ -240,7 +240,7 @@ describe("Identity profile frontend contract", () => {
     assert.match(editor, /buildSectionPayload/);
     assert.match(editor, /validateRecord/);
     assert.match(editor, /Add package/);
-    assert.match(editor, /does not upload a file/);
+    assert.match(editor, /Upload a file you own, or choose one already uploaded/);
     assert.equal(editor.includes("R2"), false);
     assert.equal(editor.includes("type=\"file\""), false);
     assert.match(editor, /Storage reference updated/);

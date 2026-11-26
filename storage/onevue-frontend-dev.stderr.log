@@ -1,0 +1,15 @@
+file:///D:/company/Onevue/frontend/node_modules/serve/build/main.js:246
+    throw new Error(
+    ^
+
+Error: Failed to serve: Error: listen EADDRINUSE: address already in use 127.0.0.1:8080
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at node:net:2206:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+    at Server.<anonymous> (file:///D:/company/Onevue/frontend/node_modules/serve/build/main.js:246:11)
+    at Server.emit (node:events:518:28)
+    at emitErrorNT (node:net:1976:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+Node.js v22.18.0

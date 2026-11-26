@@ -1,6 +1,6 @@
 import contract from "./contract.js";
 
-export const APPROVED_TEMPLATE_IDS = ["magicui-portfolio"] as const;
+export const APPROVED_TEMPLATE_IDS = contract.APPROVED_TEMPLATE_IDS as readonly string[];
 export type ApprovedTemplateId = (typeof APPROVED_TEMPLATE_IDS)[number];
 
 const contractIds = contract.APPROVED_TEMPLATE_IDS as readonly string[];
@@ -11,7 +11,7 @@ if (
   throw new Error("Template registry does not match the approved template ids.");
 }
 
-export type IdentityName = "student" | "professional" | "freelancer" | "creator" | "business";
+export type IdentityName = "student" | "professional" | "freelancer" | "creator" | "business" | "personal";
 export type ContentBlockKind = "text" | "richText" | "link" | "repeatable" | "media" | "choice";
 
 export interface ContentSectionDefinition {
@@ -34,7 +34,7 @@ export interface TemplateDefinition {
   id: ApprovedTemplateId;
   version: string;
   name: string;
-  role: "test-adapter";
+  role: string;
   description: string;
   supportedSections: string[];
   supportedBlocks: ContentBlockKind[];
@@ -54,6 +54,9 @@ export interface TemplateDefinition {
     accentColor: boolean;
     themeMode: boolean;
     typography: boolean;
+    backgrounds?: boolean;
+    layoutPresets?: boolean;
+    effects?: boolean;
     sectionVisibility: boolean;
     sectionOrder: boolean;
     entryOrder: boolean;
@@ -69,6 +72,11 @@ export interface WebsitePresentation {
   themeMode: "light" | "dark" | "system";
   visibleSections: string[];
   sectionOrder: string[];
+  backgroundColor?: string;
+  backgroundPreset?: "solid" | "soft-gradient" | "aurora-gradient";
+  fontPreset?: "sans" | "serif" | "mono";
+  layoutPreset?: "centered" | "editorial" | "grid";
+  motionPreset?: "off" | "subtle";
 }
 
 export const CONTENT_SECTIONS = contract.CONTENT_SECTIONS as unknown as ContentSectionDefinition[];

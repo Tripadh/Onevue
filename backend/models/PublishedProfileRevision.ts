@@ -22,6 +22,11 @@ export interface IPublishedProfileRevision {
     themeMode?: "light" | "dark" | "system";
     visibleSections?: string[];
     sectionOrder?: string[];
+    backgroundColor?: string;
+    backgroundPreset?: "solid" | "soft-gradient" | "aurora-gradient";
+    fontPreset?: "sans" | "serif" | "mono";
+    layoutPreset?: "centered" | "editorial" | "grid";
+    motionPreset?: "off" | "subtle";
   };
   createdAt?: Date;
   updatedAt?: Date;
@@ -86,6 +91,11 @@ const PublishedProfileRevisionSchema = new Schema(
           themeMode: { type: String, enum: ["light", "dark", "system"] },
           visibleSections: { type: [String] },
           sectionOrder: { type: [String] },
+          backgroundColor: { type: String, match: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/ },
+          backgroundPreset: { type: String, enum: ["solid", "soft-gradient", "aurora-gradient"] },
+          fontPreset: { type: String, enum: ["sans", "serif", "mono"] },
+          layoutPreset: { type: String, enum: ["centered", "editorial", "grid"] },
+          motionPreset: { type: String, enum: ["off", "subtle"] },
         },
         { _id: false }
       ),

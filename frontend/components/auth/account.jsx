@@ -57,6 +57,13 @@ const IDENTITY_OPTIONS = [
     glyph: 'V',
     badge: 'Company',
   },
+  {
+    id: 'personal',
+    title: 'Personal',
+    desc: 'For people building a personal website around their interests, favorite things, and social presence.',
+    glyph: 'VI',
+    badge: 'Personal',
+  },
 ];
 
 const DASHBOARD_ROUTES = {
@@ -65,6 +72,7 @@ const DASHBOARD_ROUTES = {
   freelancer: '/app/freelancer',
   creator: '/app/creator',
   business: '/app/business',
+  personal: '/app/personal',
 };
 
 function resolveDashboardRoute(identity) {

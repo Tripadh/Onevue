@@ -62,21 +62,15 @@ export async function GET(req: Request) {
       (config && config.username) ||
       (auth.user.name ? auth.user.name.toLowerCase().replace(/[^a-z0-9]/g, "") : "student");
 
-    const storedTemplateId = String((config && config.selectedTemplateId) || "magicui-portfolio");
-    const templateDefinition = getTemplate(storedTemplateId);
-    // A row written before the registry existed may name a template this
-    // deployment does not implement. Preview with the approved adapter and
-    // never echo an unregistered id back to the renderer.
-    const templateId = templateDefinition ? storedTemplateId : "magicui-portfolio";
-    const templateVersion = templateDefinition
-      ? String((config && config.selectedTemplateVersion) || templateDefinition.version)
-      : "1.0.0";
+    const templateId = config?.selectedTemplateId?.trim() || null;
+    const templateDefinition = templateId ? getTemplate(templateId) : null;
+    const templateVersion = config?.selectedTemplateVersion?.trim() || null;
 
     const dto = toPublicProfileDTO(profile, {
       username: resolvedUsername,
       canonicalUrl: config?.username ? `https://onevue.id/p/${config.username}` : undefined,
-      templateId,
-      templateVersion,
+      ...(templateId ? { templateId } : {}),
+      ...(templateVersion ? { templateVersion } : {}),
       user: { name: auth.user.name, profilePhotoKey: auth.user.profilePhotoKey },
       identity: website.identity,
       ownerId: String(auth.user._id),
@@ -90,17 +84,22 @@ export async function GET(req: Request) {
         config?.customization && typeof (config.customization as { toObject?: () => object }).toObject === "function"
           ? (config.customization as { toObject: () => object }).toObject()
           : config?.customization || {};
-      customization = presentationForTemplate(templateId, stored, website.identity as IdentityName);
+      customization = templateDefinition
+        ? presentationForTemplate(templateId || templateDefinition.id, stored, website.identity as IdentityName)
+        : config?.customization || null;
     } catch {
-      try {
-        customization = presentationForTemplate(templateId, {}, website.identity as IdentityName);
-      } catch {
-        customization = config?.customization || {
-          accentColor: "#3b82f6",
-          themeMode: "system" as const,
-          visibleSections: [],
-          sectionOrder: [],
-        };
+      if (templateDefinition) {
+        try {
+          customization = presentationForTemplate(
+            templateDefinition.id,
+            {},
+            website.identity as IdentityName
+          );
+        } catch {
+          customization = config?.customization || null;
+        }
+      } else {
+        customization = config?.customization || null;
       }
     }
 
@@ -167,7 +166,7 @@ export async function GET(req: Request) {
           username: config?.username || null,
           selectedTemplateId: templateId,
           selectedTemplateVersion: templateVersion,
-          customization,
+          customization: customization || config?.customization || null,
           status: config?.status || "draft",
           activeRevisionId: config?.activeRevisionId || null,
         },

@@ -112,6 +112,14 @@ const IDENTITY_DASHBOARD_CONFIG = {
     workDetail: (item) => item?.summary || item?.format || item?.category,
     action: 'Shape creator presence',
   },
+  personal: {
+    label: 'Personal', basePath: '/app/personal', profileEndpoint: 'personal', overview: 'Personal space',
+    statement: 'A personal website for the things, people, and ideas that make you you.', focus: 'Personal expression',
+    primary: (p) => p?.displayName, secondary: (p) => p?.status,
+    metrics: [['Social links', (p) => count(p?.socialLinks, 'link')], ['Interests', (p) => count(p?.interests, 'interest')], ['Favorites', (p) => count(p?.favorites, 'favorite')]],
+    workTitle: 'Your interests', work: (p) => p?.interests || [], workName: (item) => item?.title, workDetail: (item) => item?.description,
+    action: 'Make it yours',
+  },
 };
 
 function primaryEducation(profile) {
@@ -192,6 +200,15 @@ function SharedFloatingNavigation({ identity, session, activeNav, onNavigate }) 
     }
   };
 
+  const connectGoogleSignIn = async () => {
+    setAccountOpen(false);
+    try {
+      await window.OV.services.auth.linkGoogleAccount();
+    } catch (error) {
+      toast.push({ title: 'Google sign-in unavailable', body: error?.message || 'Could not start Google account linking.', tone: 'error' });
+    }
+  };
+
   return (
     <header className="identity-floating-nav glass" aria-label="Dashboard navigation">
       <button className="identity-brand" onClick={() => onNavigate(config.basePath)} aria-label="OneVue overview">
@@ -216,6 +233,7 @@ function SharedFloatingNavigation({ identity, session, activeNav, onNavigate }) 
             <div className="identity-account-menu glass">
               <button onClick={() => { setAccountOpen(false); onNavigate(`${config.basePath}/profile`); }}>Profile settings</button>
               <button onClick={() => { setAccountOpen(false); onNavigate(`${config.basePath}/identity`); }}>Edit identity</button>
+              <button onClick={connectGoogleSignIn}>Connect Google sign-in</button>
               <button onClick={signOut}>Sign out</button>
             </div>
           )}
@@ -435,6 +453,12 @@ function SharedIdentityDashboard({ identity, session }) {
   const config = IDENTITY_DASHBOARD_CONFIG[identity] || IDENTITY_DASHBOARD_CONFIG.professional;
   const location = idLocation();
   const navigate = idNavigate();
+  const [personalDirty, setPersonalDirty] = idState(false);
+  const handleNavigate = (path, options) => {
+    if (identity === 'personal' && personalDirty && !window.confirm('You have unsaved Personal website changes. Leave this editor and discard them?')) return;
+    setPersonalDirty(false);
+    navigate(path, options);
+  };
   const [profile, setProfile] = idState(null);
   const [websiteConfig, setWebsiteConfig] = idState(null);
   const [loading, setLoading] = idState(true);
@@ -495,8 +519,9 @@ function SharedIdentityDashboard({ identity, session }) {
 
   const renderPage = () => {
     if (loading && !profile) return <div className="identity-loading glass"><span className="identity-loading-mark" /><p>Composing your {config.label.toLowerCase()} workspace…</p></div>;
-    if (activeNav === 'overview') return <SharedIdentityOverview identity={identity} profile={profile} websiteConfig={websiteConfig} session={session} onNavigate={navigate} />;
+    if (activeNav === 'overview') return <SharedIdentityOverview identity={identity} profile={profile} websiteConfig={websiteConfig} session={session} onNavigate={handleNavigate} />;
     if (activeNav === 'identity') {
+      if (identity === 'personal' && window.PersonalStudio) return <window.PersonalStudio session={session} profile={profile} onSaved={setProfile} onDirtyChange={setPersonalDirty} />;
       const Editor = window[identity === 'student' ? 'StudentIdentityPage' : `${identity[0].toUpperCase()}${identity.slice(1)}IdentityPage`];
       return Editor ? <Editor session={session} studentProfile={profile} onSaveToDb={saveProfile} onProfileReplaced={setProfile} onSaved={setProfile} loadingProfile={loading} /> : null;
     }
@@ -515,12 +540,12 @@ function SharedIdentityDashboard({ identity, session }) {
     if (activeNav === 'analytics' && window.StudentAnalyticsPage) return <window.StudentAnalyticsPage session={session} basePath={config.basePath} />;
     if (activeNav === 'website-preview' && window.StudentWebsiteFullPreviewPage) return <window.StudentWebsiteFullPreviewPage session={session} studentProfile={workspace} basePath={config.basePath} />;
     if (activeNav === 'website' && window.StudentWebsitePage) return <window.StudentWebsitePage session={session} studentProfile={workspace} basePath={config.basePath} />;
-    return <SharedIdentityOverview identity={identity} profile={profile} websiteConfig={websiteConfig} session={session} onNavigate={navigate} />;
+    return <SharedIdentityOverview identity={identity} profile={profile} websiteConfig={websiteConfig} session={session} onNavigate={handleNavigate} />;
   };
 
   return (
     <div className="identity-workspace-root">
-      <SharedFloatingNavigation identity={identity} session={session} activeNav={activeNav} onNavigate={navigate} />
+      <SharedFloatingNavigation identity={identity} session={session} activeNav={activeNav} onNavigate={handleNavigate} />
       <main id="main" className="identity-workspace-main">{renderPage()}</main>
     </div>
   );

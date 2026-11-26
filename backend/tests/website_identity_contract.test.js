@@ -23,8 +23,35 @@ if (!require.extensions[".ts"]) {
 const identityWebsite = require(path.join(projectRoot, "lib", "website", "identity-contract.js"));
 const contract = require(path.join(projectRoot, "lib", "templates", "contract.js"));
 const route = require(path.join(projectRoot, "app", "api", "website", "contract", "route.ts"));
+const { domainProfileToPublicSource } = require(path.join(projectRoot, "lib", "domain-profile", "website-source.ts"));
 
 describe("identity website contract", () => {
+  test("Personal source mapping keeps public order and excludes private records", () => {
+    const source = domainProfileToPublicSource("personal", {
+      userId: "507f1f77bcf86cd799439011",
+      displayName: "Ada",
+      status: "Building things",
+      statusMessage: "Available for projects",
+      avatarAssetId: "ast_0123456789abcdef01234567",
+      bannerAssetId: "ast_1123456789abcdef01234567",
+      socialLinks: [
+        { id: "social_b", provider: "github", url: "https://github.com/ada", order: 2, visible: true },
+        { id: "social_a", provider: "instagram", url: "https://instagram.com/ada", order: 1, visible: true },
+        { id: "social_private", provider: "custom", url: "https://example.com/private", order: 0, visible: false },
+      ],
+      cards: [{ id: "card_1", title: "Notes", description: "Collected writing", order: 0, visibility: "public" }],
+      quotes: [{ id: "quote_private", text: "Private", order: 0, visibility: "private" }],
+      media: [{ id: "gallery_1", type: "youtube", providerId: "dQw4w9WgXcQ", caption: "Video", order: 0, visibility: "public" }],
+    }, { ownerId: "507f1f77bcf86cd799439011", mode: "publish" });
+    assert.equal(source.profilePhoto, "/api/assets/public/ast_0123456789abcdef01234567");
+    assert.equal(source.bannerPhoto, "/api/assets/public/ast_1123456789abcdef01234567");
+    assert.deepEqual(source.links.map((link) => link.id), ["social_a", "social_b"]);
+    assert.deepEqual(source.projects.map((card) => card.id), ["card_1"]);
+    assert.deepEqual(source.achievements, []);
+    assert.equal(source.statusMessage, "Available for projects");
+    assert.equal(source.media[0].mediaUrl, "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  });
+
   test("every identity has distinct, schema-backed sections", () => {
     const template = contract.getTemplate("magicui-portfolio");
     const contracts = identityWebsite.allIdentityContracts(template);
@@ -258,7 +285,8 @@ describe("identity website contract", () => {
     const all = await route.GET(new Request("http://localhost/api/website/contract"));
     const allBody = await all.json();
     assert.equal(allBody.success, true);
-    assert.equal(allBody.contracts.length, 5);
+    assert.equal(allBody.contracts.length, 6);
+    assert.ok(allBody.contracts.some((item) => item.identity === "personal"));
     assert.equal(allBody.template.id, "magicui-portfolio");
   });
 });

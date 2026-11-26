@@ -7,7 +7,7 @@
 export const MAGICUI_TEMPLATE_ID = "magicui-portfolio";
 
 /** Templates this renderer can actually draw. Must match backend APPROVED_TEMPLATE_IDS. */
-export const REGISTERED_TEMPLATE_IDS = [MAGICUI_TEMPLATE_ID] as const;
+export const REGISTERED_TEMPLATE_IDS = [MAGICUI_TEMPLATE_ID, "personal-minimal", "personal-dark", "personal-creative"] as const;
 
 export function isRegisteredTemplate(templateId: string | undefined): boolean {
   return (REGISTERED_TEMPLATE_IDS as readonly string[]).includes(templateId || MAGICUI_TEMPLATE_ID);
@@ -77,6 +77,6 @@ export function retainedPublicFields(dto: object): string[] {
 
 export function templateSupports(templateId: string | undefined, sectionId: string): boolean {
   const id = templateId || MAGICUI_TEMPLATE_ID;
-  if (id !== MAGICUI_TEMPLATE_ID) return false;
+  if (!(REGISTERED_TEMPLATE_IDS as readonly string[]).includes(id)) return false;
   return (MAGICUI_SUPPORTED_SECTIONS as readonly string[]).includes(sectionId);
 }

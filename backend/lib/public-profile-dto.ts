@@ -220,7 +220,9 @@ export interface PublicProfileDTO_v1 {
     initials: string;
     headline?: string;
     bio?: string;
+    statusMessage?: string;
     profilePhoto?: string;
+    bannerPhoto?: string;
     location: IPublicLocation;
     nationality?: string;
     currentStatus?: string;
@@ -750,9 +752,16 @@ export function toPublicProfileDTO(
       initials,
       headline: sanitizeString(raw.headline, 200),
       bio: sanitizeString(raw.bio, 5000),
+      ...(options.identity === "personal" && sanitizeString(raw.statusMessage, 160)
+        ? { statusMessage: sanitizeString(raw.statusMessage, 160) }
+        : {}),
       profilePhoto:
+        (options.identity === "personal" ? sanitizeDeliveryUrl(raw.profilePhoto) : undefined) ||
         accountProfilePhotoPath(options.user?.profilePhotoKey) ||
         sanitizeDeliveryUrl(raw.profilePhoto),
+      ...(options.identity === "personal" && sanitizeDeliveryUrl(raw.bannerPhoto)
+        ? { bannerPhoto: sanitizeDeliveryUrl(raw.bannerPhoto) }
+        : {}),
       location,
       nationality: sanitizeString(raw.nationality, 80),
       currentStatus: sanitizeString(raw.currentStatus, 100),

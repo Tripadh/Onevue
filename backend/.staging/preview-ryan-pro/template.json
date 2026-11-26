@@ -1,0 +1,162 @@
+{
+  "$schema": "https://onevue.id/schemas/template.v2.json",
+  "id": "tpl-ryan-modular",
+  "name": "Multi-Locale Modular Portfolio",
+  "version": "2.0.3",
+  "author": "Ryan Balieiro",
+  "upstreamRepository": "https://github.com/ryanbalieiro/react-portfolio-template.git",
+  "previewImage": "/templates/previews/tpl-ryan-modular.png",
+  "primaryDomain": "freelancer",
+  "supportedDomains": [
+    "freelancer",
+    "student",
+    "professional",
+    "creative",
+    "business"
+  ],
+  "isUniversal": true,
+  "framework": "React",
+  "frameworkVersion": "18.3.1",
+  "runtime": "client-spa",
+  "bundler": "Vite 6.3.5",
+  "language": "JavaScript (with TS declarations)",
+  "styling": {
+    "engine": "Bootstrap 5.3 + sass-embedded",
+    "scoped": false,
+    "darkMode": true,
+    "themeTokens": {
+      "primaryColor": "--bs-primary",
+      "bodyBg": "--bs-body-bg"
+    }
+  },
+  "capabilities": {
+    "colorCustomization": true,
+    "typographyCustomization": true,
+    "sectionOrdering": true,
+    "sectionToggling": true,
+    "imageUploads": {
+      "avatar": true,
+      "projectThumbnails": true,
+      "clientAvatars": true,
+      "coverPhoto": false
+    },
+    "animation": "Swiper 14 (Touch Carousels) + Smooth Scrollbar",
+    "threeD": false
+  },
+  "license": {
+    "type": "MIT",
+    "gateStatus": "VERIFIED_APPROVED",
+    "commercialUsePermitted": true,
+    "attributionRequired": true,
+    "file": "LICENSE"
+  },
+  "integration": {
+    "status": "READY_PILOT",
+    "adapter": "data-provider-adapter",
+    "difficulty": "Low",
+    "recommendedRole": "Pilot 3 (Complex Multi-Section / Freelancer & Universal)"
+  },
+  "requiredProfileFields": [
+    "fullName",
+    "headline",
+    "contactEmail"
+  ],
+  "optionalProfileFields": [
+    "avatarUrl",
+    "aboutText",
+    "location",
+    "socialLinks",
+    "skills",
+    "experience",
+    "education",
+    "projects",
+    "services",
+    "testimonials"
+  ],
+  "sections": [
+    {
+      "id": "navigation",
+      "label": "Profile Navigation Card",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["avatar", "fullName", "tagline", "socialButtons"]
+    },
+    {
+      "id": "home",
+      "label": "Hero Greeting",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["headline", "ctaButton"]
+    },
+    {
+      "id": "about",
+      "label": "About Me",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["bio", "resumeLink"]
+    },
+    {
+      "id": "skills",
+      "label": "Skills & Proficiencies",
+      "required": false,
+      "repeatable": false,
+      "blocks": ["categoryTabs", "progressBar"]
+    },
+    {
+      "id": "experience",
+      "label": "Work Experience",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["timelineCard", "role", "company", "dateRange", "bullets"]
+    },
+    {
+      "id": "education",
+      "label": "Academic Background",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["institution", "degree", "field", "years"]
+    },
+    {
+      "id": "portfolio",
+      "label": "Portfolio Projects Showcase",
+      "required": true,
+      "repeatable": true,
+      "blocks": ["categoryFilter", "swiperCarousel", "projectModal", "externalLinks"]
+    },
+    {
+      "id": "services",
+      "label": "Services & Offerings",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["serviceCard", "icon", "pricingEstimate", "featuresList"]
+    },
+    {
+      "id": "testimonials",
+      "label": "Client & Peer Testimonials",
+      "required": false,
+      "repeatable": true,
+      "blocks": ["swiperQuotes", "clientAvatar", "quoteText", "clientName", "company"]
+    },
+    {
+      "id": "contact",
+      "label": "Contact & Booking",
+      "required": true,
+      "repeatable": false,
+      "blocks": ["contactForm", "emailDirect", "addressMap"]
+    }
+  ],
+  "editor": {
+    "enabled": true,
+    "textSlots": [
+      { "id": "profile-name", "label": "Profile name", "dataPath": "profile.locales.en.localized_name", "maxLength": 80 },
+      { "id": "profile-status", "label": "Availability message", "dataPath": "profile.statusCircleHoverMessage", "maxLength": 120 },
+      { "id": "about-title", "label": "About section title", "dataPath": "coverSection.title.locales.en.title_short", "maxLength": 80 }
+    ],
+    "imageSlots": [
+      { "id": "avatar", "label": "Profile image", "dataPath": "profile.profilePictureUrl", "aspectRatio": 1, "maxBytes": 1048576 }
+    ],
+    "typography": { "fonts": [], "sizes": [] },
+    "palettes": []
+  }
+}
+

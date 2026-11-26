@@ -1,5 +1,4 @@
 import { Schema, model, models } from "mongoose";
-import { APPROVED_TEMPLATE_IDS } from "../lib/templates/registry";
 
 /* =========================================================================
    OneVue Website Configuration Model
@@ -8,14 +7,17 @@ import { APPROVED_TEMPLATE_IDS } from "../lib/templates/registry";
 export type WebsiteStatus = "draft" | "published" | "suspended";
 export type WebsiteThemeMode = "light" | "dark" | "system";
 
-export const APPROVED_TEMPLATES = APPROVED_TEMPLATE_IDS;
-export type ApprovedTemplateId = (typeof APPROVED_TEMPLATES)[number];
-
 export interface IWebsiteCustomization {
   accentColor?: string;
   themeMode?: WebsiteThemeMode;
   visibleSections?: string[];
   sectionOrder?: string[];
+  backgroundColor?: string;
+  backgroundPreset?: "solid" | "soft-gradient" | "aurora-gradient";
+  fontPreset?: "sans" | "serif" | "mono";
+  layoutPreset?: "centered" | "editorial" | "grid";
+  motionPreset?: "off" | "subtle";
+  editorOverrides?: Record<string, unknown>;
 }
 
 export interface IUserWebsiteConfig {
@@ -53,6 +55,12 @@ const CustomizationSubSchema = new Schema(
       type: [String],
       default: ["about", "work", "education", "skills", "projects", "achievements", "contact"],
     },
+    backgroundColor: { type: String, trim: true, match: [/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, "Use a 3 or 6 digit hex color."] },
+    backgroundPreset: { type: String, enum: ["solid", "soft-gradient", "aurora-gradient"], default: "solid" },
+    fontPreset: { type: String, enum: ["sans", "serif", "mono"], default: "sans" },
+    layoutPreset: { type: String, enum: ["centered", "editorial", "grid"], default: "centered" },
+    motionPreset: { type: String, enum: ["off", "subtle"], default: "subtle" },
+    editorOverrides: { type: Schema.Types.Mixed, default: {} },
   },
   { _id: false }
 );
@@ -84,10 +92,9 @@ const UserWebsiteConfigSchema = new Schema(
       type: String,
       required: [true, "selectedTemplateId is required"],
       default: "magicui-portfolio",
-      enum: {
-        values: APPROVED_TEMPLATES,
-        message: "Template '{VALUE}' is not in the approved template registry",
-      },
+      trim: true,
+      maxlength: 64,
+      match: [/^[a-z0-9-_]{1,64}$/, "Invalid template ID format"],
     },
     selectedTemplateVersion: {
       type: String,

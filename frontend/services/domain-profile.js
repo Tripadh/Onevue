@@ -1,7 +1,7 @@
 /* Authenticated identity profile API. No local mock fallback. */
 (function () {
   const { ServiceError } = window.OV.core;
-  const IDENTITIES = ["professional", "freelancer", "creator", "business"];
+  const IDENTITIES = ["professional", "freelancer", "creator", "business", "personal"];
 
   function apiBase() {
     const configured = window.OV_ENV && window.OV_ENV.API_BASE;

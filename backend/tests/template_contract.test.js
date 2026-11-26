@@ -29,9 +29,9 @@ const { professionalContract } = require(path.join(projectRoot, "lib", "domain-p
 const templatesRoute = require(path.join(projectRoot, "app", "api", "templates", "route.ts"));
 
 describe("Create and customize contract", () => {
-  test("only the magicui test adapter is registered", () => {
+  test("the shared adapter and three Personal templates are registered", () => {
     const templates = contract.listTemplates();
-    assert.deepEqual(templates.map((template) => template.id), ["magicui-portfolio"]);
+    assert.deepEqual(templates.map((template) => template.id), ["magicui-portfolio", "personal-minimal", "personal-dark", "personal-creative"]);
     assert.equal(templates[0].role, "test-adapter");
     assert.equal(templates[0].presentation.accentColor, true);
     assert.equal(templates[0].presentation.themeMode, true);
@@ -40,6 +40,19 @@ describe("Create and customize contract", () => {
     assert.equal(templates[0].presentation.entryOrder, true);
     assert.equal(templates[0].media.galleries, false);
     assert.equal(templates[0].media.privateAssets, false);
+    for (const template of templates.slice(1)) {
+      assert.equal(template.role, "personal");
+      assert.deepEqual(template.identities, ["personal"]);
+      assert.equal(template.presentation.typography, true);
+      assert.equal(template.media.galleries, true);
+    }
+    assert.equal(contract.presentationForTemplate("personal-minimal", {}, "personal").layoutPreset, "centered");
+    assert.equal(contract.presentationForTemplate("personal-dark", {}, "personal").layoutPreset, "editorial");
+    assert.equal(contract.presentationForTemplate("personal-dark", {}, "personal").themeMode, "dark");
+    assert.equal(contract.presentationForTemplate("personal-dark", {}, "personal").backgroundPreset, "aurora-gradient");
+    assert.equal(contract.presentationForTemplate("personal-creative", {}, "personal").layoutPreset, "grid");
+    assert.equal(contract.presentationForTemplate("personal-creative", {}, "personal").fontPreset, "serif");
+    assert.equal(contract.presentationForTemplate("personal-creative", {}, "personal").backgroundPreset, "soft-gradient");
     assert.equal(contract.getTemplate("future-template"), null);
   });
 
@@ -214,12 +227,12 @@ describe("Create and customize contract", () => {
     assert.equal(cleaned.includes("<u>"), false);
   });
 
-  test("GET /api/templates returns only the registered test adapter", async () => {
+  test("GET /api/templates returns only registered templates", async () => {
     const response = await templatesRoute.GET(new Request("http://localhost/api/templates"));
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.success, true);
-    assert.deepEqual(body.templates.map((template) => template.id), ["magicui-portfolio"]);
+    assert.deepEqual(body.templates.map((template) => template.id), contract.APPROVED_TEMPLATE_IDS);
     assert.equal(JSON.stringify(body).includes("privateAssets\":true"), false);
   });
 

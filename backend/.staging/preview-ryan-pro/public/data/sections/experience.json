@@ -1,0 +1,59 @@
+{
+  "title": {
+    "locales": {
+      "en": {
+        "title_short": "Experience",
+        "title_short_nav": "Experience",
+        "title_long_prefix": "Summary of my",
+        "title_long": "{{Work}} Experience"
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": 1,
+      "component": "ArticleTimeline",
+      "locales": {},
+      "settings": {
+        "order_items_by": "id",
+        "order_items_sort": "asc"
+      },
+      "items": [
+        {
+          "id": "exp_staff_01",
+          "faIcon": "fa-solid fa-briefcase",
+          "faIconColors": {
+            "bg": "",
+            "fill": ""
+          },
+          "locales": {
+            "en": {
+              "title": "Staff Infrastructure Engineer",
+              "institution": "CloudScale Systems",
+              "text": "Architected multi-region Kubernetes service mesh serving 250M req/sec.",
+              "list": [],
+              "tags": []
+            }
+          }
+        },
+        {
+          "id": "exp_senior_01",
+          "faIcon": "fa-solid fa-briefcase",
+          "faIconColors": {
+            "bg": "",
+            "fill": ""
+          },
+          "locales": {
+            "en": {
+              "title": "Senior Distributed Systems Engineer",
+              "institution": "DataVanguard",
+              "text": "Built high-throughput Kafka streaming pipeline processing 10TB/day.",
+              "list": [],
+              "tags": []
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

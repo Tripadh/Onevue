@@ -7,14 +7,14 @@ export function OPTIONS(req: Request) {
   return assetOptions(req);
 }
 
-async function assetIdFrom(context: { params: Promise<{ assetId: string }> | { assetId: string } }) {
+async function assetIdFrom(context: { params: Promise<{ assetId: string }> }) {
   const params = await context.params;
   return typeof params?.assetId === "string" ? params.assetId : "";
 }
 
 export async function GET(
   req: Request,
-  context: { params: Promise<{ assetId: string }> | { assetId: string } }
+  context: { params: Promise<{ assetId: string }> }
 ) {
   try {
     const auth = await verifyAuth(req);
@@ -31,7 +31,7 @@ export async function GET(
 
 export async function DELETE(
   req: Request,
-  context: { params: Promise<{ assetId: string }> | { assetId: string } }
+  context: { params: Promise<{ assetId: string }> }
 ) {
   try {
     const auth = await verifyAuth(req);

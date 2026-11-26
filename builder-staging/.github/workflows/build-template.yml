@@ -1,0 +1,194 @@
+name: OneVue trusted template build
+run-name: "onevue|${{ inputs.job_id }}|${{ inputs.submission_id }}|${{ inputs.template_id }}|${{ inputs.attempt_id }}|${{ inputs.source_owner }}|${{ inputs.source_repository }}|${{ inputs.source_commit_sha }}|${{ inputs.framework }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: OneVue job identifier
+        required: true
+        type: string
+      submission_id:
+        description: OneVue submission identifier
+        required: true
+        type: string
+      template_id:
+        description: OneVue template identifier
+        required: true
+        type: string
+      attempt_id:
+        description: OneVue attempt identifier
+        required: true
+        type: string
+      source_owner:
+        description: Public source repository owner
+        required: true
+        type: string
+      source_repository:
+        description: Public source repository name
+        required: true
+        type: string
+      source_commit_sha:
+        description: Full immutable source commit SHA
+        required: true
+        type: string
+      framework:
+        description: Supported framework adapter
+        required: true
+        type: choice
+        options:
+          - react-vite
+          - create-react-app
+
+permissions:
+  contents: read
+
+concurrency:
+  group: onevue-${{ inputs.job_id }}
+  cancel-in-progress: false
+
+jobs:
+  build-untrusted-source:
+    name: Build untrusted public source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted builder scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .onevue-builder
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # actions/setup-node v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Validate trusted dispatch inputs
+        shell: bash
+        env:
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_TEMPLATE_ID: ${{ inputs.template_id }}
+          INPUT_ATTEMPT_ID: ${{ inputs.attempt_id }}
+          INPUT_SOURCE_OWNER: ${{ inputs.source_owner }}
+          INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          INPUT_SOURCE_COMMIT_SHA: ${{ inputs.source_commit_sha }}
+          INPUT_FRAMEWORK: ${{ inputs.framework }}
+        run: node .onevue-builder/scripts/validate-inputs.mjs
+
+      - name: Verify public repository and immutable commit
+        shell: bash
+        env:
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_TEMPLATE_ID: ${{ inputs.template_id }}
+          INPUT_ATTEMPT_ID: ${{ inputs.attempt_id }}
+          INPUT_SOURCE_OWNER: ${{ inputs.source_owner }}
+          INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          INPUT_SOURCE_COMMIT_SHA: ${{ inputs.source_commit_sha }}
+          INPUT_FRAMEWORK: ${{ inputs.framework }}
+        run: node .onevue-builder/scripts/verify-public-source.mjs
+
+      - name: Fetch exactly the requested public commit
+        shell: bash
+        env:
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_TEMPLATE_ID: ${{ inputs.template_id }}
+          INPUT_ATTEMPT_ID: ${{ inputs.attempt_id }}
+          INPUT_SOURCE_OWNER: ${{ inputs.source_owner }}
+          INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          INPUT_SOURCE_COMMIT_SHA: ${{ inputs.source_commit_sha }}
+          INPUT_FRAMEWORK: ${{ inputs.framework }}
+          SOURCE_DIRECTORY: source
+        run: node .onevue-builder/scripts/checkout-source.mjs
+
+      - name: Build with restricted npm installation
+        shell: bash
+        env:
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_TEMPLATE_ID: ${{ inputs.template_id }}
+          INPUT_ATTEMPT_ID: ${{ inputs.attempt_id }}
+          INPUT_SOURCE_OWNER: ${{ inputs.source_owner }}
+          INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          INPUT_SOURCE_COMMIT_SHA: ${{ inputs.source_commit_sha }}
+          INPUT_FRAMEWORK: ${{ inputs.framework }}
+          SOURCE_DIRECTORY: source
+          OUTPUT_DIRECTORY: staging
+        run: node .onevue-builder/scripts/build-template.mjs
+
+      - name: Upload untrusted build bytes for isolated attestation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact v7.0.2
+        with:
+          name: onevue-raw-${{ inputs.job_id }}
+          path: staging/dist
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 1
+
+  attest-output:
+    name: Validate output and generate provenance metadata
+    needs: build-untrusted-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout trusted builder scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .onevue-builder
+          persist-credentials: false
+          submodules: false
+          lfs: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # actions/setup-node v7.1.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Download raw untrusted output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # actions/download-artifact v8.0.2
+        with:
+          name: onevue-raw-${{ inputs.job_id }}
+          path: onevue-build-output/dist
+
+      - name: Validate output and create correlation manifest
+        shell: bash
+        env:
+          INPUT_JOB_ID: ${{ inputs.job_id }}
+          INPUT_SUBMISSION_ID: ${{ inputs.submission_id }}
+          INPUT_TEMPLATE_ID: ${{ inputs.template_id }}
+          INPUT_ATTEMPT_ID: ${{ inputs.attempt_id }}
+          INPUT_SOURCE_OWNER: ${{ inputs.source_owner }}
+          INPUT_SOURCE_REPOSITORY: ${{ inputs.source_repository }}
+          INPUT_SOURCE_COMMIT_SHA: ${{ inputs.source_commit_sha }}
+          INPUT_FRAMEWORK: ${{ inputs.framework }}
+          DIST_DIRECTORY: onevue-build-output/dist
+          ATTESTATION_DIRECTORY: onevue-build-output
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: node .onevue-builder/scripts/attest-output.mjs
+
+      - name: Upload validated output contract
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # actions/upload-artifact v7.0.2
+        with:
+          name: onevue-build-${{ inputs.job_id }}
+          path: onevue-build-output
+          if-no-files-found: error
+          include-hidden-files: false
+          compression-level: 0
+          retention-days: 1
