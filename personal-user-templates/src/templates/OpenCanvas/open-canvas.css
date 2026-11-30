@@ -1,0 +1,771 @@
+/* =========================================================================
+ * Template 03 — OPEN CANVAS
+ *
+ * Light, loose and playful. Paper rather than screen: a cool off-white, big
+ * friendly type, an asymmetric hero, a grid that never quite lines up, and a
+ * gallery pinned at slight angles.
+ *
+ * Motion here is bouncy — a small rotation, a quick stagger, a spring.
+ * ========================================================================= */
+
+.oc-root {
+  --ov-glow-blur: 6px;
+  position: relative;
+  min-height: 100dvh;
+  color: var(--ov-fg);
+  font-family: var(--ov-font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* A soft wash of colour behind the paper — the one flourish on this page. */
+.oc-wash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 14% 8%, rgb(59 75 216 / 0.09) 0%, transparent 42%),
+    radial-gradient(circle at 88% 78%, rgb(59 75 216 / 0.07) 0%, transparent 46%);
+}
+
+.oc-content {
+  position: relative;
+  z-index: 1;
+}
+
+.oc-shell {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 56px);
+}
+
+/* ---- Hero ---------------------------------------------------------------- */
+.oc-hero {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  padding: calc(100px * var(--ov-space)) 0 calc(56px * var(--ov-space));
+  position: relative;
+}
+
+.oc-hero-main {
+  min-width: 0;
+  position: relative;
+}
+
+.oc-hero-name {
+  font-family: var(--font-canvas);
+  font-size: clamp(44px, 8vw, 112px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  color: var(--ov-fg);
+  overflow-wrap: anywhere;
+}
+
+.oc-hero-status {
+  margin-top: 22px;
+  max-width: 34ch;
+  font-size: clamp(16px, 1.7vw, 20px);
+  line-height: 1.45;
+  color: var(--ov-muted);
+}
+
+.oc-hero-badges {
+  margin-top: 24px;
+}
+
+.oc-hero-meta {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ov-faint);
+}
+
+.oc-hero-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* The portrait card is pinned at an angle and overlaps the name. */
+.oc-portrait {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 420px);
+  aspect-ratio: 4 / 5;
+  container-type: size;
+  transform: rotate(-2.4deg);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ov-surface-solid);
+  box-shadow: var(--ov-shadow);
+  transition: transform 620ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.oc-portrait:hover {
+  transform: rotate(0deg) translateY(-6px);
+}
+
+.oc-portrait > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.oc-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.oc-portrait-tag {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  right: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ov-fg);
+}
+
+.oc-hero-socials {
+  margin-top: 26px;
+}
+
+/* ---- Sections ------------------------------------------------------------ */
+.oc-section {
+  padding: clamp(70px, 10vh, 132px) 0;
+  scroll-margin-top: 60px;
+}
+
+.oc-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: clamp(32px, 5vh, 60px);
+}
+
+.oc-section-title {
+  font-family: var(--font-canvas);
+  font-size: clamp(32px, 4.6vw, 62px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ov-fg);
+}
+
+.oc-section-note {
+  max-width: 40ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ov-muted);
+}
+
+/* ---- About ---------------------------------------------------------------- */
+.oc-about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+
+.oc-about-text {
+  max-width: 56ch;
+}
+
+.oc-about-lead {
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.5;
+  color: var(--ov-fg);
+}
+
+.oc-about-body {
+  margin-top: 1.2em;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ov-muted);
+}
+
+.oc-about-media {
+  display: grid;
+  gap: 16px;
+}
+
+.oc-about-media figure {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 12px 34px rgb(22 24 28 / 0.1);
+}
+
+.oc-about-media figure:nth-child(2) {
+  transform: rotate(1.6deg);
+}
+
+.oc-about-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.oc-about-media figcaption {
+  padding: 10px 14px;
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  color: var(--ov-faint);
+}
+
+.oc-details {
+  margin-top: clamp(30px, 5vh, 56px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.oc-detail {
+  padding: 15px 16px;
+  border-radius: 12px;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 6px 20px rgb(22 24 28 / 0.06);
+}
+
+.oc-detail dt {
+  font-family: var(--ov-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ov-faint);
+}
+
+.oc-detail dd {
+  margin: 7px 0 0;
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--ov-fg);
+}
+
+/* ---- Technology cluster --------------------------------------------------- */
+.oc-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.oc-tech-tile {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 6px 20px rgb(22 24 28 / 0.07);
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 420ms ease;
+}
+
+.oc-tech-tile:hover {
+  transform: translateY(-5px) rotate(-1.6deg);
+  box-shadow: 0 14px 34px rgb(22 24 28 / 0.12);
+}
+
+.oc-tech-tile svg {
+  color: var(--ov-accent);
+}
+
+.oc-tech-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ov-fg);
+}
+
+.oc-tech-level {
+  font-family: var(--ov-font-mono);
+  font-size: 10px;
+  color: var(--ov-faint);
+}
+
+.oc-tech-tile--wide {
+  flex-basis: 210px;
+}
+
+/* ---- Project gallery ------------------------------------------------------- */
+.oc-projects {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+  align-items: start;
+}
+
+.oc-project {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 10px 30px rgb(22 24 28 / 0.09);
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 520ms ease;
+}
+
+.oc-project:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 22px 50px rgb(22 24 28 / 0.16);
+}
+
+.oc-project:nth-child(3n + 2) {
+  transform: rotate(1.2deg);
+}
+
+.oc-project:nth-child(3n + 2):hover {
+  transform: translateY(-7px) rotate(0deg);
+}
+
+.oc-project:nth-child(3n + 3) {
+  transform: rotate(-1deg);
+}
+
+.oc-project:nth-child(3n + 3):hover {
+  transform: translateY(-7px) rotate(0deg);
+}
+
+/* Deliberately uneven tile sizes — this is a collage, not a grid. */
+.oc-project--wide {
+  grid-column: span 7;
+}
+
+.oc-project--tall {
+  grid-column: span 5;
+}
+
+.oc-project--square {
+  grid-column: span 5;
+}
+
+.oc-project-media {
+  margin: 0;
+  overflow: hidden;
+}
+
+.oc-project-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.oc-project:hover .oc-project-media img {
+  transform: scale(1.05);
+}
+
+.oc-project--wide .oc-project-media img {
+  aspect-ratio: 16 / 10;
+}
+
+.oc-project--tall .oc-project-media img {
+  aspect-ratio: 4 / 5;
+}
+
+.oc-project--square .oc-project-media img {
+  aspect-ratio: 5 / 4;
+}
+
+.oc-project-body {
+  padding: 18px 20px 20px;
+}
+
+.oc-project-index {
+  font-family: var(--ov-font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--ov-accent);
+}
+
+.oc-project-title {
+  margin-top: 8px;
+  font-family: var(--font-canvas);
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  color: var(--ov-fg);
+}
+
+.oc-project-summary {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ov-muted);
+}
+
+.oc-project-tags {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.oc-project-tags span {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ov-surface-raised);
+  font-family: var(--ov-font-mono);
+  font-size: 10px;
+  color: var(--ov-faint);
+}
+
+.oc-project-links {
+  margin-top: 16px;
+  display: flex;
+  gap: 16px;
+  font-size: 12.5px;
+}
+
+.oc-project-links a {
+  color: var(--ov-accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+/* ---- Personal collage ------------------------------------------------------ */
+.oc-personal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(26px, 4vw, 64px);
+  align-items: start;
+}
+
+.oc-collage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.oc-collage figure {
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 8px 24px rgb(22 24 28 / 0.1);
+}
+
+.oc-collage figure:nth-child(1) {
+  transform: rotate(-1.8deg);
+}
+
+.oc-collage figure:nth-child(2) {
+  transform: rotate(1.4deg) translateY(14px);
+}
+
+.oc-collage figure:nth-child(3) {
+  transform: rotate(1deg) translateY(-6px);
+}
+
+.oc-collage figure:nth-child(4) {
+  transform: rotate(-1.2deg) translateY(10px);
+}
+
+.oc-collage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  transition: transform 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.oc-collage figure:hover {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.oc-collage figcaption {
+  padding: 9px 12px;
+  font-family: var(--ov-font-mono);
+  font-size: 10px;
+  color: var(--ov-faint);
+}
+
+.oc-panels {
+  display: grid;
+  gap: 26px;
+}
+
+.oc-panel {
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 8px 26px rgb(22 24 28 / 0.08);
+}
+
+.oc-panel-title {
+  font-family: var(--font-canvas);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ov-fg);
+}
+
+.oc-panel-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--ov-muted);
+}
+
+.oc-panel-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.oc-panel-list li::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ov-accent);
+  flex-shrink: 0;
+  transform: translateY(-2px);
+}
+
+.oc-quote {
+  margin-top: 14px;
+  font-family: var(--font-canvas);
+  font-size: clamp(19px, 2.2vw, 27px);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.28;
+  color: var(--ov-fg);
+}
+
+.oc-quote + .oc-quote {
+  margin-top: 20px;
+}
+
+.oc-quote-source {
+  margin-top: 10px;
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  color: var(--ov-faint);
+}
+
+.oc-track-list {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.oc-track {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+  color: var(--ov-fg);
+}
+
+.oc-track span:last-child {
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  color: var(--ov-faint);
+}
+
+.oc-hobbies {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.oc-hobby {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--ov-surface-raised);
+  font-size: 12.5px;
+  color: var(--ov-muted);
+}
+
+.oc-hobby svg {
+  color: var(--ov-accent);
+}
+
+.oc-custom-section {
+  margin-top: clamp(34px, 5vh, 60px);
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 18px;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 10px 30px rgb(22 24 28 / 0.08);
+}
+
+.oc-custom-title {
+  font-family: var(--font-canvas);
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--ov-fg);
+}
+
+.oc-custom-body {
+  margin-top: 10px;
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ov-muted);
+}
+
+/* ---- Music ---------------------------------------------------------------- */
+.oc-music {
+  position: fixed;
+  right: clamp(14px, 3vw, 28px);
+  bottom: clamp(14px, 3vw, 28px);
+  z-index: 40;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: var(--ov-surface-solid);
+  box-shadow: 0 10px 30px rgb(22 24 28 / 0.14);
+  color: var(--ov-fg);
+}
+
+/* ---- Footer --------------------------------------------------------------- */
+.oc-footer {
+  padding: 34px 0 60px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--ov-faint);
+}
+
+/* ---- Narrow --------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .oc-hero,
+  .oc-about,
+  .oc-personal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .oc-portrait {
+    justify-self: start;
+    width: min(100%, 360px);
+    margin-top: 12px;
+  }
+
+  .oc-project--wide,
+  .oc-project--tall,
+  .oc-project--square {
+    grid-column: span 12;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .oc-hero {
+    min-height: auto;
+  }
+
+  .oc-collage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .oc-music {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+
+/* =========================================================================
+ * Identity card — playful
+ *
+ * A note pinned to the page: paper rather than glass, a slight tilt, a
+ * chunky radius and the metadata as loose chips. It is the only one of the
+ * three that is allowed to look handheld.
+ * ========================================================================= */
+.oc-hero--card {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.oc-hero-card {
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  padding-left: clamp(0px, 6vw, 88px);
+}
+
+.ov-card--playful {
+  box-shadow: var(--ov-shadow);
+  transform: rotate(-1.15deg);
+  transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ov-card--playful:hover {
+  transform: rotate(0deg) translateY(-3px);
+}
+
+.ov-card--playful .ov-card-name {
+  font-family: var(--font-canvas);
+  font-size: clamp(30px, 4.3vw, 46px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.ov-card--playful .ov-card-username {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+}
+
+.ov-card--playful .ov-card-avatar > span {
+  box-shadow:
+    0 0 0 3px var(--ov-card-page),
+    0 0 0 5px var(--ov-accent);
+}
+
+.ov-card--playful .ov-card-meta {
+  border-top: none;
+  padding-top: 0;
+  gap: 7px;
+  font-family: var(--ov-font-body);
+  font-size: 12px;
+}
+
+.ov-card--playful .ov-card-meta-item {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ov-card-fg) 9%, transparent);
+}
+
+.ov-card--playful[data-dividers='true'] .ov-card-meta-item + .ov-card-meta-item {
+  padding-left: 11px;
+  border-left: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-card--playful,
+  .ov-card--playful:hover {
+    transform: none;
+    transition: none;
+  }
+}

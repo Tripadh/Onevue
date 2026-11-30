@@ -1,0 +1,375 @@
+/**
+ * The generic section renderer.
+ *
+ * One stylesheet, six personalities. Everything is expressed through the
+ * template's own CSS variables — `--ov-fg`, `--ov-muted`, `--ov-faint`,
+ * `--ov-surface`, `--ov-border`, `--ov-accent`, `--ov-font-display`,
+ * `--ov-font-body`, `--ov-space` — so a section added to a template inherits
+ * that template's palette and type without knowing anything about it.
+ *
+ * The variants differ in shape rather than in colour: how a heading is set,
+ * where the rule falls, how wide a column runs, whether an item is a card
+ * or a row.
+ */
+
+.ov-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-space, 1) * 1.25rem);
+  width: 100%;
+}
+
+/* ---- heading ----------------------------------------------------------- */
+
+.ov-section-title {
+  margin: 0;
+  font-family: var(--ov-font-display, inherit);
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ov-fg, inherit);
+}
+
+/* ---- items ------------------------------------------------------------- */
+
+.ov-section-items {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ov-space, 1) * 1rem);
+}
+
+.ov-section--grid .ov-section-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: calc(var(--ov-space, 1) * 0.9rem);
+}
+
+.ov-section--chips .ov-section-items {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: calc(var(--ov-space, 1) * 0.5rem);
+}
+
+.ov-section--timeline .ov-section-items {
+  gap: 0;
+}
+
+.ov-section-item {
+  min-width: 0;
+}
+
+/* ---- text -------------------------------------------------------------- */
+
+.ov-section-text {
+  margin: 0;
+  font-family: var(--ov-font-body, inherit);
+  font-size: 0.975rem;
+  line-height: 1.65;
+  color: var(--ov-muted, inherit);
+  white-space: pre-line;
+}
+
+/* ---- entries ----------------------------------------------------------- */
+
+.ov-section-entry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.ov-section-entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.ov-section-entry-title {
+  margin: 0;
+  font-family: var(--ov-font-display, inherit);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ov-fg, inherit);
+}
+
+.ov-section-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--ov-border, currentColor);
+  text-underline-offset: 3px;
+}
+
+.ov-section-link:hover {
+  color: var(--ov-accent, inherit);
+}
+
+.ov-section-entry-sub {
+  margin: 0;
+  font-family: var(--ov-font-body, inherit);
+  font-size: 0.875rem;
+  color: var(--ov-muted, inherit);
+}
+
+.ov-section-period {
+  flex-shrink: 0;
+  font-family: var(--ov-font-mono, monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: var(--ov-faint, inherit);
+  white-space: nowrap;
+}
+
+/* ---- figures ----------------------------------------------------------- */
+
+.ov-section-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ov-section-figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: calc(var(--ov-radius, 20px) * 0.4);
+  background: var(--ov-surface-raised, transparent);
+}
+
+.ov-section-figure figcaption {
+  font-family: var(--ov-font-body, inherit);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ov-faint, inherit);
+}
+
+/* ---- chips ------------------------------------------------------------- */
+
+.ov-section-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ov-border, transparent);
+  border-radius: 999px;
+  background: var(--ov-surface-raised, transparent);
+  font-family: var(--ov-font-body, inherit);
+  font-size: 0.875rem;
+}
+
+.ov-section-chip-label {
+  color: var(--ov-fg, inherit);
+  font-weight: 500;
+}
+
+.ov-section-chip-value {
+  color: var(--ov-muted, inherit);
+  font-size: 0.8125rem;
+}
+
+/* =========================================================================
+ * Variants
+ *
+ * Each one changes the shape of the section, never its palette.
+ * ====================================================================== */
+
+/* 01 — editorial: a rule above the heading, a measured column, hairlines. */
+.ov-section--editorial .ov-section-title {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--ov-border, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: clamp(0.875rem, 1.3vw, 1rem);
+  font-weight: 700;
+}
+
+.ov-section--editorial .ov-section--stack .ov-section-item {
+  padding-bottom: calc(var(--ov-space, 1) * 0.75rem);
+  border-bottom: 1px solid var(--ov-border, transparent);
+}
+
+.ov-section--editorial .ov-section--stack .ov-section-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ov-section--editorial .ov-section--chips .ov-section-chip {
+  border-radius: 2px;
+  background: transparent;
+}
+
+/* 02 — cinematic: a wide, quiet column and a lot of air. */
+.ov-section--cinematic .ov-section {
+  gap: calc(var(--ov-space, 1) * 2rem);
+}
+
+.ov-section--cinematic .ov-section-title {
+  font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.ov-section--cinematic .ov-section-text {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.ov-section--cinematic .ov-section-figure img {
+  border-radius: 0;
+}
+
+.ov-section--cinematic .ov-section-chip {
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+/* 03 — playful: soft cards, slightly off the grid. */
+.ov-section--playful .ov-section-title {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.ov-section--playful .ov-section-item {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--ov-border, transparent);
+  border-radius: calc(var(--ov-radius, 20px) * 0.7);
+  background: var(--ov-surface, transparent);
+}
+
+.ov-section--playful .ov-section--grid .ov-section-item:nth-child(3n + 2) {
+  transform: rotate(-0.6deg);
+}
+
+.ov-section--playful .ov-section--grid .ov-section-item:nth-child(3n) {
+  transform: rotate(0.5deg);
+}
+
+.ov-section--playful .ov-section-figure img {
+  border-radius: calc(var(--ov-radius, 20px) * 0.7);
+}
+
+.ov-section--playful .ov-section-chip {
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+/* 04 — terminal: bracketed labels, monospace throughout, a cursor. */
+.ov-section--terminal .ov-section-title {
+  font-family: var(--ov-font-mono, monospace);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ov-section--terminal .ov-section-title::before {
+  content: '## ';
+  color: var(--ov-accent, inherit);
+}
+
+.ov-section--terminal .ov-section-entry-title {
+  font-family: var(--ov-font-mono, monospace);
+  font-size: 0.9375rem;
+}
+
+.ov-section--terminal .ov-section-text,
+.ov-section--terminal .ov-section-entry-sub {
+  font-family: var(--ov-font-mono, monospace);
+  font-size: 0.8125rem;
+}
+
+.ov-section--terminal .ov-section--stack .ov-section-item {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--ov-border, transparent);
+}
+
+.ov-section--terminal .ov-section-chip {
+  border-radius: 2px;
+  font-family: var(--ov-font-mono, monospace);
+  font-size: 0.8125rem;
+}
+
+/* 05 — scrapbook: paper cards, taped down, slightly askew. */
+.ov-section--scrapbook .ov-section-title {
+  font-family: var(--ov-font-editorial, var(--ov-font-display, inherit));
+  font-weight: 400;
+  font-style: italic;
+  font-size: clamp(1.5rem, 2.8vw, 2.25rem);
+}
+
+.ov-section--scrapbook .ov-section-item {
+  padding: 1.1rem 1.25rem;
+  border-radius: 4px;
+  background: var(--ov-surface, transparent);
+  box-shadow: 0 10px 24px rgb(74 60 40 / 0.12);
+}
+
+.ov-section--scrapbook .ov-section--grid .ov-section-item:nth-child(2n) {
+  transform: rotate(0.7deg);
+}
+
+.ov-section--scrapbook .ov-section--grid .ov-section-item:nth-child(3n) {
+  transform: rotate(-0.8deg);
+}
+
+.ov-section--scrapbook .ov-section-figure img {
+  border-radius: 3px;
+}
+
+.ov-section--scrapbook .ov-section-chip {
+  border-radius: 999px;
+  background: var(--ov-surface, transparent);
+  box-shadow: 0 4px 10px rgb(74 60 40 / 0.14);
+}
+
+/* 06 — brutalist: hard edges, an offset shadow, no softness anywhere. */
+.ov-section--brutalist .ov-section-title {
+  font-family: var(--ov-font-display, inherit);
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  line-height: 0.95;
+}
+
+.ov-section--brutalist .ov-section-item {
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--ov-fg, currentColor);
+  border-radius: 0;
+  box-shadow: 5px 5px 0 0 var(--ov-fg, currentColor);
+}
+
+.ov-section--brutalist .ov-section-entry-title {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.ov-section--brutalist .ov-section-text,
+.ov-section--brutalist .ov-section-entry-sub {
+  font-size: 0.875rem;
+}
+
+.ov-section--brutalist .ov-section-figure img {
+  border-radius: 0;
+}
+
+.ov-section--brutalist .ov-section-chip {
+  border-radius: 0;
+  border-width: 2px;
+  background: transparent;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-section--playful .ov-section--grid .ov-section-item,
+  .ov-section--scrapbook .ov-section--grid .ov-section-item {
+    transform: none;
+  }
+}

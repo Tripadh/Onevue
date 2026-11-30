@@ -1,0 +1,667 @@
+/* =========================================================================
+ * Template 04 — TERMINAL
+ *
+ * A personal environment, not a portfolio. Near-black with a green cast, one
+ * restrained lime accent, a faint grid, and scanlines so faint you only
+ * notice them if you look for them.
+ *
+ * The type is monospaced everywhere it behaves like a machine — labels,
+ * paths, logs, the identity panel — and set in the body face for the long
+ * prose, because terminal-inspired does not have to mean unreadable.
+ * ========================================================================= */
+
+.tm-root {
+  position: relative;
+  min-height: 100dvh;
+  /* The page colour comes from the background layer behind — the template
+     root must stay transparent so the owner's media still shows through. */
+  color: var(--ov-fg);
+  font-family: var(--ov-font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* The grid is a background, not a picture — it fades out before the edges. */
+.tm-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgb(143 206 78 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(143 206 78 / 0.05) 1px, transparent 1px);
+  background-size: 52px 52px;
+  -webkit-mask-image: radial-gradient(ellipse 78% 58% at 50% 26%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(ellipse 78% 58% at 50% 26%, #000 18%, transparent 76%);
+}
+
+/* Scanlines. Barely there. */
+.tm-scan {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0) 0px,
+    rgb(0 0 0 / 0) 2px,
+    rgb(0 0 0 / 0.22) 3px
+  );
+  opacity: 0.42;
+}
+
+.tm-shell {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 980px);
+  margin: 0 auto;
+  padding: 0 clamp(18px, 4vw, 48px);
+}
+
+/* ---- Progress ------------------------------------------------------------ */
+.tm-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ov-accent);
+  z-index: 60;
+}
+
+/* ---- Hero ---------------------------------------------------------------- */
+.tm-hero {
+  min-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(26px, 4vh, 44px);
+  padding: clamp(80px, 12vh, 130px) 0 clamp(50px, 8vh, 90px);
+}
+
+.tm-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--ov-faint);
+  border-bottom: 1px solid var(--ov-border);
+  padding-bottom: 12px;
+}
+
+.tm-strip-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ov-accent);
+}
+
+.tm-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ov-accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--ov-accent) 60%, transparent);
+}
+
+.tm-strip-sep {
+  color: var(--ov-faint);
+}
+
+/* ---- The prompt, set as the panel's own header row ------------------------ */
+.ov-card--terminal .ov-card-header {
+  margin: calc(var(--ov-card-padding) * var(--ov-card-padding-scale, 1) * -1)
+    calc(var(--ov-card-padding) * var(--ov-card-padding-scale, 1) * -1) 0;
+  padding: 9px calc(var(--ov-card-padding) * var(--ov-card-padding-scale, 1));
+  border-bottom: 1px solid var(--ov-card-hairline);
+}
+
+.tm-prompt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+}
+
+.tm-prompt-user {
+  color: var(--ov-fg);
+}
+.tm-prompt-at,
+.tm-prompt-sign {
+  color: var(--ov-faint);
+}
+.tm-prompt-host {
+  color: var(--ov-accent);
+}
+.tm-prompt-path {
+  color: var(--ov-muted);
+}
+.tm-prompt-cursor {
+  margin-left: 2px;
+}
+
+/* ---- The identity panel -------------------------------------------------- */
+.tm-card {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.ov-card--terminal {
+  --ov-card-radius-scale: 0;
+  --ov-card-username-scale: 1;
+  font-family: var(--font-mono);
+}
+
+.ov-card--terminal .ov-card-name {
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.ov-card--terminal .ov-card-username {
+  color: var(--ov-accent) !important;
+  letter-spacing: 0.1em;
+}
+
+.ov-card--terminal .ov-card-bio {
+  max-width: 62ch;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.ov-card--terminal .ov-card-status {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ov-card--terminal .ov-card-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+.ov-card--terminal .ov-card-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ---- Legacy identity (card switched off) --------------------------------- */
+.tm-legacy-handle {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ov-accent);
+}
+
+.tm-legacy-name {
+  font-family: var(--font-mono);
+  font-size: clamp(34px, 6vw, 72px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-top: 14px;
+}
+
+.tm-legacy-status {
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ov-muted);
+}
+
+/* ---- Sections ------------------------------------------------------------ */
+.tm-section {
+  padding: clamp(54px, 9vh, 104px) 0;
+  border-top: 1px solid var(--ov-border);
+}
+
+.tm-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.tm-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ov-muted);
+}
+
+.tm-path-tilde {
+  color: var(--ov-accent);
+}
+
+.tm-path-file {
+  color: var(--ov-faint);
+}
+
+.tm-section-title {
+  font-family: var(--font-mono);
+  font-size: clamp(24px, 3.4vw, 38px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.06;
+  color: var(--ov-fg);
+}
+
+.tm-rule {
+  border: none;
+  border-top: 1px solid var(--ov-border);
+  margin: 0 0 30px;
+}
+
+/* ---- Prose --------------------------------------------------------------- */
+.tm-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 72ch;
+}
+
+.tm-prose-lead {
+  font-family: var(--font-body);
+  font-size: clamp(16px, 1.6vw, 19px);
+  line-height: 1.6;
+  color: var(--ov-fg);
+}
+
+.tm-block-head {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ov-accent);
+  margin-bottom: 6px;
+}
+
+.tm-block-body {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: var(--ov-muted);
+}
+
+.tm-about-media {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+
+.tm-figure {
+  margin: 0;
+}
+
+.tm-figure-media {
+  margin: 0;
+  border: 1px solid var(--ov-border);
+  overflow: hidden;
+}
+
+.tm-figure-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tm-caption {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ov-faint);
+}
+
+/* ---- Details ------------------------------------------------------------- */
+.tm-details {
+  margin: 30px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1px;
+  background: var(--ov-border);
+  border: 1px solid var(--ov-border);
+}
+
+.tm-detail {
+  background: var(--ov-surface-solid);
+  padding: 13px 15px;
+}
+
+.tm-detail dt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--ov-faint);
+}
+
+.tm-detail dd {
+  margin: 5px 0 0;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--ov-fg);
+}
+
+/* ---- Modules ------------------------------------------------------------- */
+.tm-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 22px;
+}
+
+.tm-module-cat {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ov-accent);
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+  border-bottom: 1px dashed var(--ov-border);
+}
+
+.tm-module-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tm-module {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ov-muted);
+  border-bottom: 1px solid rgb(143 206 78 / 0.07);
+  transition: color 160ms ease;
+}
+
+.tm-module:hover {
+  color: var(--ov-fg);
+}
+
+.tm-module-name {
+  color: inherit;
+}
+
+.tm-module-label {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--ov-faint);
+}
+
+/* ---- Repositories -------------------------------------------------------- */
+.tm-repos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tm-repo {
+  padding: 22px 0 26px;
+  border-bottom: 1px solid var(--ov-border);
+}
+
+.tm-repo-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tm-repo-path {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ov-accent);
+}
+
+.tm-repo-flag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  padding: 2px 7px;
+  border: 1px solid var(--ov-accent);
+  color: var(--ov-accent);
+}
+
+.tm-repo-index {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ov-faint);
+}
+
+.tm-repo-title {
+  font-family: var(--font-mono);
+  font-size: clamp(20px, 2.4vw, 27px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ov-fg);
+}
+
+.tm-repo-summary {
+  margin-top: 8px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ov-fg);
+  max-width: 62ch;
+}
+
+.tm-repo-desc {
+  margin-top: 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.66;
+  color: var(--ov-muted);
+  max-width: 68ch;
+}
+
+.tm-figure--repo {
+  margin: 18px 0;
+}
+
+.tm-repo-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ov-faint);
+}
+
+.tm-repo-tech span {
+  padding: 3px 8px;
+  border: 1px solid var(--ov-border);
+  color: var(--ov-muted);
+}
+
+.tm-repo-links {
+  display: flex;
+  gap: 18px;
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.tm-repo-links a {
+  color: var(--ov-accent);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-color 160ms ease;
+}
+
+.tm-repo-links a:hover {
+  border-bottom-color: var(--ov-accent);
+}
+
+/* ---- Log ----------------------------------------------------------------- */
+.tm-log {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--ov-border);
+}
+
+.tm-log-row {
+  display: grid;
+  grid-template-columns: 62px 92px minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ov-border);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.tm-log-time {
+  color: var(--ov-faint);
+  font-size: 11.5px;
+}
+
+.tm-log-key {
+  color: var(--ov-accent);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+
+.tm-log-value {
+  color: var(--ov-muted);
+  overflow-wrap: anywhere;
+}
+
+.tm-log-value--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ---- Records ------------------------------------------------------------- */
+.tm-records {
+  margin-top: 34px;
+}
+
+.tm-records-title,
+.tm-gallery-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ov-faint);
+  margin-bottom: 12px;
+}
+
+.tm-records-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1px;
+  background: var(--ov-border);
+  border: 1px solid var(--ov-border);
+}
+
+.tm-records-list li {
+  background: var(--ov-surface-solid);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tm-record-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ov-fg);
+}
+
+.tm-record-artist {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ov-faint);
+}
+
+/* ---- Quotes -------------------------------------------------------------- */
+.tm-quotes {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
+
+.tm-quote {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--ov-accent);
+}
+
+.tm-quote p {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ov-fg);
+}
+
+.tm-quote cite {
+  display: block;
+  margin-top: 9px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--ov-faint);
+}
+
+/* ---- Gallery ------------------------------------------------------------- */
+.tm-gallery {
+  margin-top: 34px;
+}
+
+.tm-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+}
+
+/* ---- Footer -------------------------------------------------------------- */
+.tm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 26px 0 40px;
+  border-top: 1px solid var(--ov-border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ov-faint);
+}
+
+.tm-music {
+  position: fixed;
+  right: clamp(14px, 3vw, 28px);
+  bottom: clamp(14px, 3vw, 28px);
+  z-index: 50;
+}
+
+/* ---- Narrow -------------------------------------------------------------- */
+@media (max-width: 620px) {
+  .tm-log-row {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+
+  .tm-log-value {
+    grid-column: 2;
+  }
+}

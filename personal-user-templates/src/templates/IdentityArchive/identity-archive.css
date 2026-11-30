@@ -1,0 +1,679 @@
+/* =========================================================================
+ * Template 01 — IDENTITY ARCHIVE
+ *
+ * An editorial catalogue of a person. Cold ink, a typographic masthead, an
+ * index column that carries real information (what the page holds, and where
+ * the owner is), grouped records, and a numbered project archive.
+ *
+ * The numbering is honest: these really are entries in an index, in order.
+ * ========================================================================= */
+
+.ia-root {
+  --ov-glow-blur: 9px;
+  position: relative;
+  min-height: 100dvh;
+  color: var(--ov-fg);
+  font-family: var(--ov-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The page colour comes from the background layer behind — the template root
+   must stay transparent so the owner's media still shows through. */
+.ia-content {
+  position: relative;
+  z-index: 1;
+}
+
+.ia-shell {
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 48px);
+}
+
+/* ---- Progress ------------------------------------------------------------ */
+.ia-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ov-accent);
+  z-index: 60;
+}
+
+/* ---- Hero ---------------------------------------------------------------- */
+.ia-hero {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+  align-items: end;
+  gap: clamp(32px, 5vw, 76px);
+  padding: calc(110px * var(--ov-space)) 0 calc(56px * var(--ov-space));
+}
+
+.ia-hero-main {
+  min-width: 0;
+}
+
+.ia-hero-index {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ov-accent);
+}
+
+.ia-hero-index::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--ov-border);
+}
+
+.ia-hero-name {
+  margin-top: 24px;
+  font-family: var(--ov-font-display);
+  font-size: clamp(48px, 9vw, 128px);
+  font-weight: 900;
+  line-height: 0.87;
+  letter-spacing: -0.048em;
+  text-transform: uppercase;
+  color: var(--ov-fg);
+  overflow-wrap: anywhere;
+}
+
+.ia-hero-badges {
+  margin-top: 22px;
+}
+
+.ia-hero-status {
+  margin-top: 24px;
+  max-width: 48ch;
+  font-size: clamp(15px, 1.5vw, 18px);
+  line-height: 1.55;
+  color: var(--ov-muted);
+}
+
+.ia-hero-meta {
+  margin-top: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 30px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--ov-faint);
+}
+
+.ia-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ---- Index column -------------------------------------------------------- */
+.ia-hero-side {
+  min-width: 0;
+  border-top: 1px solid var(--ov-border);
+  padding-top: 20px;
+}
+
+.ia-portrait {
+  margin-bottom: 22px;
+}
+
+.ia-index {
+  font-family: var(--ov-font-mono);
+  font-size: 11.5px;
+}
+
+.ia-index-row {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--ov-border);
+  color: var(--ov-muted);
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.ia-index-row:hover,
+.ia-index-row:focus-visible {
+  color: var(--ov-fg);
+}
+
+.ia-index-row span:first-child {
+  color: var(--ov-accent);
+}
+
+.ia-hero-socials {
+  margin-top: 22px;
+}
+
+/* ---- Sections ------------------------------------------------------------ */
+.ia-section {
+  padding: clamp(70px, 9vh, 124px) 0;
+  border-top: 1px solid var(--ov-border);
+  scroll-margin-top: 80px;
+}
+
+.ia-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+  gap: clamp(20px, 4vw, 64px);
+  align-items: start;
+  margin-bottom: clamp(34px, 5vh, 58px);
+}
+
+.ia-section-title {
+  font-family: var(--ov-font-display);
+  font-size: clamp(30px, 4.2vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ov-fg);
+}
+
+.ia-section-lede {
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.72;
+  color: var(--ov-muted);
+}
+
+.ia-rule {
+  height: 1px;
+  border: 0;
+  background: var(--ov-border);
+  margin: 0;
+}
+
+/* ---- About --------------------------------------------------------------- */
+.ia-blocks {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  gap: clamp(28px, 4vw, 58px);
+  align-items: start;
+}
+
+.ia-block-column {
+  display: grid;
+  gap: clamp(26px, 3.5vw, 46px);
+  align-content: start;
+}
+
+.ia-block-text {
+  max-width: 64ch;
+}
+
+.ia-block-heading {
+  margin-bottom: 10px;
+  font-family: var(--ov-font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ov-fg);
+}
+
+.ia-block-body {
+  font-size: 15px;
+  line-height: 1.78;
+  color: var(--ov-muted);
+}
+
+.ia-figure {
+  margin: 0;
+}
+
+.ia-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 520px;
+  object-fit: cover;
+}
+
+.ia-figure figcaption {
+  margin-top: 11px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--ov-faint);
+}
+
+.ia-details {
+  margin-top: clamp(34px, 5vh, 62px);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0 clamp(24px, 3vw, 44px);
+}
+
+.ia-detail {
+  padding: 15px 0;
+  border-top: 1px solid var(--ov-border);
+}
+
+.ia-detail dt {
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.11em;
+  color: var(--ov-faint);
+}
+
+.ia-detail dd {
+  margin: 7px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ov-fg);
+}
+
+/* ---- Technology archive -------------------------------------------------- */
+.ia-tech-group {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) minmax(0, 1fr);
+  gap: clamp(18px, 4vw, 56px);
+  padding: 26px 0;
+  border-top: 1px solid var(--ov-border);
+}
+
+.ia-tech-category {
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ov-accent);
+}
+
+.ia-tech-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.ia-tech-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px;
+  border: 1px solid var(--ov-border);
+  border-radius: 3px;
+  background: var(--ov-surface-raised);
+  font-size: 13.5px;
+  color: var(--ov-fg);
+}
+
+.ia-tech-item svg {
+  color: var(--ov-muted);
+}
+
+.ia-tech-level {
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--ov-faint);
+}
+
+/* ---- Project archive ------------------------------------------------------ */
+.ia-project {
+  display: grid;
+  gap: clamp(22px, 3.5vw, 52px);
+  padding: clamp(38px, 6vh, 76px) 0;
+  border-top: 1px solid var(--ov-border);
+  align-items: start;
+}
+
+.ia-project--featured {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+}
+
+.ia-project--split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ia-project--text {
+  grid-template-columns: minmax(0, 0.62fr) minmax(0, 1.38fr);
+}
+
+.ia-project--text .ia-project-figure {
+  order: 2;
+}
+
+.ia-project-figure {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ov-surface-raised);
+}
+
+.ia-project-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 14 / 9;
+  object-fit: cover;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ia-project:hover .ia-project-figure img {
+  transform: scale(1.035);
+}
+
+.ia-project-index {
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ov-accent);
+}
+
+.ia-project-title {
+  margin-top: 12px;
+  font-family: var(--ov-font-display);
+  font-size: clamp(28px, 4.4vw, 58px);
+  font-weight: 800;
+  letter-spacing: -0.042em;
+  line-height: 0.98;
+  color: var(--ov-fg);
+}
+
+.ia-project-summary {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ov-fg);
+}
+
+.ia-project-desc {
+  margin-top: 16px;
+  max-width: 58ch;
+  font-size: 14.5px;
+  line-height: 1.78;
+  color: var(--ov-muted);
+}
+
+.ia-project-tags {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--ov-faint);
+}
+
+.ia-project-links {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 13px;
+}
+
+.ia-project-links a {
+  color: var(--ov-fg);
+  text-decoration: none;
+  border-bottom: 1px solid var(--ov-accent);
+  padding-bottom: 2px;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.ia-project-links a:hover {
+  color: var(--ov-accent);
+}
+
+/* ---- Personal ------------------------------------------------------------ */
+.ia-personal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 3.5vw, 52px);
+  align-items: start;
+}
+
+.ia-panel {
+  border-top: 1px solid var(--ov-border);
+  padding-top: 16px;
+}
+
+.ia-panel--wide {
+  grid-column: span 2;
+}
+
+.ia-panel-title {
+  margin-bottom: 14px;
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  color: var(--ov-faint);
+}
+
+.ia-quote {
+  font-family: var(--ov-font-display);
+  font-size: clamp(19px, 2.3vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  line-height: 1.3;
+  color: var(--ov-fg);
+}
+
+.ia-quote + .ia-quote {
+  margin-top: 26px;
+}
+
+.ia-quote-source {
+  margin-top: 12px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  color: var(--ov-faint);
+}
+
+.ia-plain-list {
+  display: grid;
+  gap: 9px;
+  font-size: 14px;
+  color: var(--ov-muted);
+}
+
+.ia-plain-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.ia-plain-list li::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ov-accent);
+  flex-shrink: 0;
+  transform: translateY(-2px);
+}
+
+.ia-track-list {
+  display: grid;
+  gap: 11px;
+}
+
+.ia-track {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ov-border);
+  font-size: 13.5px;
+}
+
+.ia-track span:last-child {
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  color: var(--ov-faint);
+  text-align: right;
+}
+
+.ia-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.ia-gallery figure {
+  margin: 0;
+}
+
+.ia-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ia-gallery figure:hover img {
+  transform: scale(1.04);
+}
+
+.ia-gallery figcaption {
+  margin-top: 8px;
+  font-family: var(--ov-font-mono);
+  font-size: 10.5px;
+  color: var(--ov-faint);
+}
+
+/* ---- Custom sections ----------------------------------------------------- */
+.ia-custom-section {
+  padding: clamp(28px, 4vh, 48px) 0;
+  border-top: 1px solid var(--ov-border);
+  display: grid;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+  gap: clamp(18px, 4vw, 56px);
+}
+
+.ia-custom-title {
+  font-family: var(--ov-font-display);
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ov-fg);
+}
+
+.ia-custom-body {
+  max-width: 62ch;
+  font-size: 15px;
+  line-height: 1.78;
+  color: var(--ov-muted);
+}
+
+/* ---- Music --------------------------------------------------------------- */
+.ia-music {
+  position: fixed;
+  left: clamp(16px, 3vw, 32px);
+  bottom: clamp(16px, 3vw, 32px);
+  z-index: 40;
+}
+
+/* ---- Footer -------------------------------------------------------------- */
+.ia-footer {
+  border-top: 1px solid var(--ov-border);
+  padding: 38px 0 60px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  font-family: var(--ov-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--ov-faint);
+}
+
+/* ---- Narrow ------------------------------------------------------------- */
+@media (max-width: 940px) {
+  .ia-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+    padding-top: calc(92px * var(--ov-space));
+  }
+
+  .ia-section-head,
+  .ia-tech-group,
+  .ia-custom-section,
+  .ia-blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-personal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ia-project--featured,
+  .ia-project--split,
+  .ia-project--text {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-project--text .ia-project-figure {
+    order: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .ia-hero {
+    min-height: auto;
+  }
+
+  .ia-personal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ia-panel--wide {
+    grid-column: auto;
+  }
+
+  .ia-music {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 14px;
+  }
+}
+
+/* =========================================================================
+ * Identity card — editorial
+ *
+ * A record card rather than a floating panel: hairline rules, no shadow,
+ * and the handle set in mono beneath the name. It reads as a caption for the
+ * portrait rather than a box dropped on top of the page.
+ * ========================================================================= */
+.ia-hero--card {
+  align-items: center;
+}
+
+.ov-card--editorial {
+  box-shadow: none;
+}
+
+.ov-card--editorial .ov-card-name {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.032em;
+  line-height: 1.02;
+}
+
+.ov-card--editorial .ov-card-username {
+  font-family: var(--font-mono);
+  letter-spacing: 0.015em;
+  opacity: 0.8;
+}
+
+.ov-card--editorial .ov-card-avatar > span {
+  box-shadow: 0 0 0 1px var(--ov-card-hairline);
+}
+
+.ov-card--editorial .ov-card-meta {
+  letter-spacing: 0.03em;
+}
